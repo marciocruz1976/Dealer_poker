@@ -1,0 +1,136 @@
+const express = require('express');
+const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+
+const app = express();
+const PORT = 3000;
+
+app.use(cors());
+app.use(express.static(path.join(__dirname, 'public')));
+
+let baralho = [];
+let cartasdosjogadores = [];
+let rodadaLiberada = false;
+let numeroDeJogadores = 0;
+
+// Rota para alterar o número de jogadores
+app.get('/alterar-numero-jogadores/:numero', (req, res) => {
+    const novoNumero = parseInt(req.params.numero);
+
+    if (isNaN(novoNumero) || novoNumero < 0 || novoNumero > 10) {
+        res.status(400).send('O número de jogadores deve ser um valor entre 0 e 10.');
+        return;
+    }
+
+    numeroDeJogadores = novoNumero;
+    res.send(`O número de jogadores foi alterado para ${numeroDeJogadores}.`);
+});
+
+
+// Função para ler as cartas do diretório e preencher o baralho
+function carregarBaralho() {
+    const cartasDir = path.join(__dirname, 'public', 'cartas');
+
+    fs.readdir(cartasDir, (err, files) => {
+        if (err) {
+            console.error('Erro ao ler diretório de cartas:', err);
+            return;
+        }
+
+        baralho = files.filter(file => file.endsWith('.png'));
+    });
+}
+
+// Embaralha o array de cartas (baralho) usando Array.sort() com a função de comparação aleatória
+function embaralharCartas(array) {
+    return array.sort(() => Math.random() - 0.5);
+}
+
+// Carregar baralho ao iniciar o servidor e embaralhar as cartas
+carregarBaralho();
+embaralharCartas(baralho);
+
+// Rota para alterar o status da rodada
+app.get('/liberar-rodada', (req, res) => {
+    rodadaLiberada = !rodadaLiberada;
+    res.send(`A rodada foi ${rodadaLiberada ? 'liberada' : 'bloqueada'}.`);
+});
+
+let contadorRequisicao = 0;
+
+// Rota para pegar 2 cartas do baralho
+app.get('/pegar-duas-cartas', (req, res) => {
+    if (!rodadaLiberada) {
+        res.status(400).send('A rodada não está liberada.');
+        return;
+    }
+
+    if (contadorRequisicao >= numeroDeJogadores) {
+        res.status(400).send('Limite de requisições atingido.');
+        return;
+    }
+
+    if (baralho.length < 2) {
+        res.status(400).send('Não há cartas suficientes no baralho');
+        return;
+    }
+
+    embaralharCartas(baralho);
+    const cartas = baralho.splice(0, 2);
+    cartasdosjogadores.push(...cartas);
+    
+    contadorRequisicao++;
+
+    res.json(cartas);
+});
+
+
+
+// Rota para pegar 3 cartas do baralho
+app.get('/pegar-tres-cartas', (req, res) => {
+    if (!rodadaLiberada) {
+        res.status(400).send('A rodada não está liberada.');
+        return;
+    }
+
+    if (baralho.length < 3) {
+        res.status(400).send('Não há cartas suficientes no baralho');
+        return;
+    }
+
+    embaralharCartas(baralho);
+    const cartas = baralho.splice(0, 3);
+    cartasdosjogadores.push(...cartas);
+
+    res.json(cartas);
+});
+
+// Rota para pegar 1 carta do baralho
+app.get('/pegar-uma-carta', (req, res) => {
+    if (!rodadaLiberada) {
+        res.status(400).send('A rodada não está liberada.');
+        return;
+    }
+
+    if (baralho.length < 1) {
+        res.status(400).send('Não há cartas suficientes no baralho');
+        return;
+    }
+
+    embaralharCartas(baralho);
+    const carta = baralho.shift();
+    cartasdosjogadores.push(carta);
+
+    res.json([carta]);
+});
+
+// Rota para obter as cartas dos jogadores
+app.get('/cartas-dos-jogadores', (req, res) => {
+    res.json(cartasdosjogadores);
+});
+
+// Inicia o servidor para ouvir conexões em todas as interfaces de rede
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor rodando na porta ${PORT}`);
+});
