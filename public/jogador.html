@@ -9,117 +9,136 @@
         body {
             color: white;
             background-color: #03300B;
-            /* Define a cor de fundo para verde */
+            font-family: Arial, sans-serif;
             margin: 0;
-            /* Remove margem padrão do corpo */
             display: flex;
             justify-content: center;
-            /* Centraliza o conteúdo horizontalmente */
             align-items: center;
-            /* Centraliza o conteúdo verticalmente */
-            height: 100vh;
-            /* Faz com que o corpo ocupe 100% da altura da tela */
+            min-height: 100vh;
             text-align: center;
-            /* Centraliza os itens horizontalmente */
         }
 
         #container {
             max-width: 600px;
-            /* Defina a largura máxima da div */
             width: 100%;
-            /* Garante que a div ocupe toda a largura disponível */
             padding: 20px;
-            /* Adiciona espaçamento interno à div */
         }
 
-        h1 {
-            margin-top: 20px;
-            /* Adiciona margem acima do título */
+        #btnPegarCartas {
+            font-size: 18px;
+            padding: 12px 28px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
         }
 
-        #container-botoes {
-            display: flex;
-            justify-content: center;
-            /* Centraliza os itens horizontalmente */
-            flex-direction: column;
-            /* Coloca os itens em coluna */
-            align-items: center;
-            /* Centraliza os itens verticalmente */
-            margin-top: 20px;
-            /* Adiciona margem acima do contêiner */
-            margin-bottom: 20px;
-            /* Adiciona margem abaixo do contêiner */
-        }
-
-        img {
-            max-width: 100px;
-            /* Defina o tamanho máximo das cartas conforme desejado */
-            height: auto;
-            margin-right: 10px;
-            /* Adiciona um espaçamento entre as cartas */
+        #btnPegarCartas:disabled {
+            opacity: 0.5;
+            cursor: default;
         }
 
         #cartas-jogador {
             display: flex;
-            /* Alinha as cartas horizontalmente */
-            margin-top: 10px;
-            /* Adiciona margem acima das cartas */
-            margin-bottom: 20px;
-            /* Adiciona um espaçamento abaixo das cartas */
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
         }
 
-        #btnPegarCartas {
-            height: 40px;
-            /* Ajuste a altura do botão conforme desejado */
+        #cartas-jogador img {
+            width: 40vw;
+            max-width: 160px;
+            height: auto;
+            border-radius: 6px;
+        }
+
+        #mensagem {
+            min-height: 1.5em;
+            opacity: 0.85;
         }
     </style>
 </head>
 
 <body>
     <div id="container">
-        <h1>Texas H'olden</h1>
-        <div id="container-botoes">
-            <button id="btnPegarCartas">Pegar Cartas</button>
-            <div id="cartas-jogador"></div>
-        </div>
+        <h1>Texas Hold'em</h1>
+        <div id="cartas-jogador"></div>
+        <button id="btnPegarCartas" hidden>Pegar cartas</button>
+        <p id="mensagem">Conectando…</p>
     </div>
 
     <script>
-window.onload = function () {
-    const divCartas = document.getElementById('cartas-jogador');
-    const btnPegarCartas = document.getElementById('btnPegarCartas');
-    fetch('ip.txt')
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Erro ao carregar o arquivo IP');
+        const divCartas = document.getElementById('cartas-jogador');
+        const btnPegarCartas = document.getElementById('btnPegarCartas');
+        const mensagem = document.getElementById('mensagem');
+
+        // Identificação deste celular. Fica salva no navegador, então recarregar
+        // a página mostra as mesmas cartas em vez de perdê-las.
+        function obterToken() {
+            let token = null;
+            try { token = localStorage.getItem('dealerPokerToken'); } catch (e) { }
+            if (!token) {
+                token = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+                try { localStorage.setItem('dealerPokerToken', token); } catch (e) { }
             }
-            return response.text();
-        })
-        .then(ip => {
-            const enderecoServidor = `http://${ip.trim()}/pegar-duas-cartas`;
-            btnPegarCartas.addEventListener('click', () => {
-                fetch(enderecoServidor)
-                    .then(response => response.json())
-                    .then(cartas => {
-                        // Limpar div antes de adicionar novas cartas
-                        divCartas.innerHTML = '';
+            return token;
+        }
+        const token = obterToken();
 
-                        cartas.forEach(carta => {
-                            const img = document.createElement('img');
-                            img.src = `http://${ip.trim()}/cartas/${carta}`;
-                            img.alt = carta;
-                            divCartas.appendChild(img);
-                        });
-                        btnPegarCartas.style.display = "none";
-                    })
-                    .catch(error => console.error('Erro ao pegar cartas:', error));
+        let cartasMostradas = '';
+
+        function mostrarCartas(cartas) {
+            const chave = cartas.join(',');
+            if (chave === cartasMostradas) return; // evita piscar a cada atualização
+            cartasMostradas = chave;
+            divCartas.innerHTML = '';
+            cartas.forEach(carta => {
+                const img = document.createElement('img');
+                img.src = `/cartas/${carta}`;
+                img.alt = 'Sua carta';
+                divCartas.appendChild(img);
             });
-        })
-        .catch(error => {
-            console.error('Erro ao carregar o arquivo IP:', error);
-        });
-};
+        }
 
+        function atualizar() {
+            fetch(`/api/jogador?token=${encodeURIComponent(token)}`)
+                .then(r => r.json())
+                .then(dados => {
+                    mostrarCartas(dados.cartas);
+                    const temCartas = dados.cartas.length > 0;
+                    const podePegar = !temCartas && dados.fase === 'distribuindo' && dados.vagasRestantes > 0;
+
+                    btnPegarCartas.hidden = temCartas || !podePegar;
+                    btnPegarCartas.disabled = false;
+
+                    if (temCartas) mensagem.textContent = 'Boa sorte!';
+                    else if (dados.fase === 'aguardando') mensagem.textContent = 'Aguardando o dealer liberar a rodada…';
+                    else if (podePegar) mensagem.textContent = '';
+                    else mensagem.textContent = 'Você está fora desta mão. Aguarde a próxima.';
+                })
+                .catch(() => { mensagem.textContent = 'Sem conexão com o servidor…'; });
+        }
+
+        btnPegarCartas.addEventListener('click', () => {
+            btnPegarCartas.disabled = true;
+            fetch('/api/pegar-cartas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token }),
+            })
+                .then(r => r.json())
+                .then(dados => {
+                    if (dados.erro) mensagem.textContent = dados.erro;
+                    atualizar();
+                })
+                .catch(() => {
+                    mensagem.textContent = 'Erro ao pegar as cartas. Tente de novo.';
+                    btnPegarCartas.disabled = false;
+                });
+        });
+
+        // Atualiza sozinho: quando o dealer começa uma nova mão, a tela é limpa.
+        atualizar();
+        setInterval(atualizar, 2000);
     </script>
 </body>
 

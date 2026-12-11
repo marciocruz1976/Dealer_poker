@@ -6,279 +6,263 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gerenciador</title>
     <style>
+        body {
+            background-color: #001f36;
+            color: white;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
         .container {
-            width: 80%;
+            width: 90%;
+            max-width: 1000px;
             margin: 0 auto;
             padding-top: 20px;
         }
 
         #divBotoes {
-            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
         }
 
-        #divCartasContainer {
-            display: flex;
-            justify-content: center;
-            margin-bottom: 20px;
+        button, input {
+            font-size: 15px;
+            padding: 8px 12px;
+        }
+
+        #nrJogadores {
+            width: 70px;
+        }
+
+        #status {
+            margin-bottom: 4px;
+        }
+
+        #mensagem {
+            min-height: 1.4em;
+            margin-bottom: 16px;
+            color: #ffd27f;
         }
 
         #divCartas {
             display: flex;
+            justify-content: center;
+            gap: 10px;
+            min-height: 150px;
+            margin-bottom: 20px;
         }
 
-        #divCartas>div {
-            margin-right: 10px;
+        #divCartas img {
+            max-width: 100px;
+            height: auto;
         }
 
         #divTexto {
             display: none;
-            justify-content: space-between;
+            gap: 16px;
+        }
+
+        #divTexto.visivel {
+            display: flex;
+        }
+
+        #divTexto div {
+            flex: 1;
         }
 
         textarea {
-            width: 48%;
-            height: 350px;
+            width: 100%;
+            height: 300px;
             resize: none;
+            box-sizing: border-box;
         }
 
-        .carta {
-            max-width: 100px;
-            /* Defina o tamanho máximo das cartas conforme desejado */
-            height: auto;
-            /* Isso manterá a proporção da imagem */
-        }
-
-        img {
-            max-width: 100px;
-            /* Defina o tamanho máximo das cartas conforme desejado */
-            height: auto;
-            margin-right: 10px;
-            /* Adiciona um espaçamento entre as cartas */
+        #telaPin {
+            text-align: center;
+            padding-top: 20vh;
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
+    <!-- Tela de login com o PIN (aparece no terminal quando o servidor inicia) -->
+    <div id="telaPin" class="container">
+        <h2>Gerenciador</h2>
+        <p>Digite o PIN mostrado no terminal do servidor.</p>
+        <form id="formPin">
+            <input type="password" id="inputPin" inputmode="numeric" autocomplete="off" placeholder="PIN">
+            <button type="submit">Entrar</button>
+        </form>
+        <p id="erroPin" style="color:#ff8a8a"></p>
+    </div>
+
+    <div id="telaGerenciador" class="container" hidden>
         <div id="divBotoes">
-            <button id="btnResetar">Resetar</button>
-            <input type="number" id="nrJogadores" placeholder="Número de Jogadores">
+            <button id="btnResetar">Nova mão (resetar)</button>
+            <input type="number" id="nrJogadores" min="1" max="10" placeholder="Jog.">
             <button id="btnLiberar">Liberar rodada</button>
             <button id="btnBloquearJogadores">Bloquear jogadores</button>
             <button id="btnFlop">Flop</button>
             <button id="btnTurn">Turn</button>
             <button id="btnRiver">River</button>
         </div>
-        <div id="divCartasContainer">
-            <div id="divCartas">
-                <div id="divFlop"></div>
-                <div id="divTurn"></div>
-                <div id="divRiver"></div>
-            </div>
-        </div>
+        <div id="status"></div>
+        <div id="mensagem"></div>
+        <div id="divCartas"></div>
+
+        <!-- Painel de conferência: Alt+Q mostra/esconde -->
         <div id="divTexto">
-            <textarea id="textarea1" placeholder="Texto 1"></textarea>
-            <textarea id="textarea2" placeholder="Texto 2"></textarea>
+            <div>
+                <strong>Baralho restante</strong>
+                <textarea id="textarea1" readonly></textarea>
+            </div>
+            <div>
+                <strong>Mãos dos jogadores / queimadas</strong>
+                <textarea id="textarea2" readonly></textarea>
+            </div>
         </div>
     </div>
 
     <script>
-        window.onload = function () {
-            const btnLiberar = document.getElementById('btnLiberar');
-            const nrJogadoresInput = document.getElementById('nrJogadores');
-            const btnFlop = document.getElementById('btnFlop');
-            const btnTurn = document.getElementById('btnTurn');
-            const btnRiver = document.getElementById('btnRiver');
-            const divFlop = document.getElementById('divFlop');
-            const divTurn = document.getElementById('divTurn');
-            const divRiver = document.getElementById('divRiver');
-            const textarea2 = document.getElementById('textarea2');
-
-            btnFlop.disabled = true;
-            btnTurn.disabled = true;
-            btnRiver.disabled = true;
-
-            const serverAddress = 'http://localhost:3000';
-
-            const btnResetar = document.getElementById('btnResetar');
-            btnResetar.addEventListener('click', () => {
-                fetch(`${serverAddress}/restaurar-configuracoes`, { method: 'POST' })
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Erro ao resetar as configurações');
-                        }
-                        // Para recarregar a página atual
-                        location.reload();
-                        alert('Configurações restauradas com sucesso.');
-                        btnLiberar.disabled = false;
-                    })
-                    .catch(error => {
-                        console.error('Erro ao resetar as configurações:', error);
-                    });
-            });
-
-
-            function updateTextArea1() {
-                fetch(`${serverAddress}/ver-baralho`)
-                    .then(response => response.json())
-                    .then(cartas => {
-                        textarea1.value = cartas.join('\n');
-                    })
-                    .catch(error => {
-                        console.error('Erro ao obter cartas do baralho:', error);
-                    });
-            }
-
-            function updateTextArea2() {
-                fetch(`${serverAddress}/cartas-dos-jogadores`)
-                    .then(response => response.json())
-                    .then(cartas => {
-                        textarea2.value = cartas.join('\n');
-                    })
-                    .catch(error => {
-                        console.error('Erro ao obter cartas dos jogadores:', error);
-                    });
-            }
-
-            btnLiberar.addEventListener('click', () => {
-                const nrJogadores = parseInt(nrJogadoresInput.value);
-                if (isNaN(nrJogadores) || nrJogadores < 0 || nrJogadores > 10) {
-                    alert('Número de jogadores inválido. Insira um valor entre 0 e 10.');
-                    return;
-                }
-
-                fetch(`${serverAddress}/alterar-numero-jogadores/${nrJogadores}`, { method: 'PUT' })
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Erro ao alterar o número de jogadores');
-                        }
-                        alert('Número de jogadores alterado com sucesso.');
-                    })
-                    .catch(error => {
-                        console.error('Erro ao alterar o número de jogadores:', error);
-                    });
-
-                fetch(`${serverAddress}/liberar-rodada`, { method: 'PUT' })
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Erro ao liberar a rodada');
-                        }
-                        alert('Rodada liberada com sucesso.');
-                        btnLiberar.disabled = true;
-                    })
-                    .catch(error => {
-                        console.error('Erro ao liberar a rodada:', error);
-                    });
-
-                // Nova chamada fetch para acessar a rota /ver-baralho
-                fetch(`${serverAddress}/ver-baralho`)
-                    .then(response => response.json())
-                    .then(baralho => {
-                        console.log('Baralho atual:', baralho);
-                    })
-                    .catch(error => {
-                        console.error('Erro ao visualizar o baralho:', error);
-                    });
-
-                updateTextArea1();
-                updateTextArea2();
-            });
-            const btnBloquearJogadores = document.getElementById('btnBloquearJogadores');
-            btnBloquearJogadores.addEventListener('click', () => {
-                fetch('/bloquear-jogadores', { method: 'POST' })
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Erro ao bloquear jogadores');
-                        }
-                        alert('Jogadores bloqueados com sucesso.');
-                        btnFlop.disabled = false;
-                    })
-                    .catch(error => {
-                        console.error('Erro ao bloquear jogadores:', error);
-                    });
-            });
-
-
-            btnFlop.addEventListener('click', () => {
-                fetch(`${serverAddress}/pegar-tres-cartas`)
-                    .then(response => response.json())
-                    .then(cartas => {
-                        divFlop.innerHTML = '';
-                        cartas.forEach(carta => {
-                            const img = document.createElement('img');
-                            const cartaURL = `${serverAddress}/cartas/${carta}`;
-                            img.src = cartaURL;
-                            divFlop.appendChild(img);
-                            updateTextArea1();
-                            updateTextArea2();
-                            btnFlop.disabled = true;
-                            btnTurn.disabled = false;
-                        });
-                    })
-                    .catch(error => {
-                        console.error('Erro ao obter cartas para o flop:', error);
-                    });
-            });
-
-
-            btnTurn.addEventListener('click', () => {
-                fetch(`${serverAddress}/pegar-uma-carta`)
-                    .then(response => response.json())
-                    .then(cartas => {
-                        const img = document.createElement('img');
-                        img.src = `${serverAddress}/cartas/${cartas[0]}`;
-                        divTurn.innerHTML = '';
-                        divTurn.appendChild(img);
-                        updateTextArea1();
-                        updateTextArea2();
-                        btnTurn.disabled = true;
-                        btnRiver.disabled = false;
-                    })
-                    .catch(error => {
-                        console.error('Erro ao obter carta para o turn:', error);
-                    });
-            });
-
-            btnRiver.addEventListener('click', () => {
-                fetch(`${serverAddress}/pegar-uma-carta`)
-                    .then(response => response.json())
-                    .then(cartas => {
-                        const img = document.createElement('img');
-                        img.src = `${serverAddress}/cartas/${cartas[0]}`;
-                        img.classList.add('carta'); // Adiciona a classe 'carta' à imagem		
-                        divRiver.innerHTML = '';
-                        divRiver.appendChild(img);
-                        updateTextArea1();
-                        updateTextArea2();
-                        btnRiver.disabled = true;
-                    })
-                    .catch(error => {
-                        console.error('Erro ao obter carta para o river:', error);
-                    });
-            });
-
-            // Função para alternar a visibilidade do textarea
-            function toggleTextarea() {
-                var textareaContainer = document.getElementById('divTexto');
-                textareaContainer.style.display = (textareaContainer.style.display === 'block') ? 'none' : 'block';
-            }
-
-            // Evento de teclado (Alt+1)
-            window.addEventListener('keydown', function (event) {
-                if (event.altKey && event.key === 'q') {
-                    toggleTextarea(); // Chama a função para alternar a visibilidade do textarea
-                }
-            });
-
-
-            // Atualizar o textarea2 ao carregar a página
-            updateTextArea1();
-            updateTextArea2();
-
-            // Função para atualizar as cartas na mesa a cada 3 segundos
-            setInterval(updateTextArea1(), 3000);
-            setInterval(updateTextArea2(), 3000);
+        const $ = id => document.getElementById(id);
+        const botoes = {
+            resetar: $('btnResetar'),
+            liberar: $('btnLiberar'),
+            bloquear: $('btnBloquearJogadores'),
+            flop: $('btnFlop'),
+            turn: $('btnTurn'),
+            river: $('btnRiver'),
         };
+        const TEXTO_FASE = {
+            'aguardando': 'Aguardando liberar a rodada',
+            'distribuindo': 'Jogadores pegando as cartas',
+            'pre-flop': 'Distribuição encerrada — pronto para o flop',
+            'flop': 'Flop aberto',
+            'turn': 'Turn aberto',
+            'river': 'River aberto — fim da mão',
+        };
+
+        let pin = '';
+        try { pin = sessionStorage.getItem('dealerPokerPin') || ''; } catch (e) { }
+
+        // Chamada às rotas protegidas, sempre enviando o PIN
+        function api(caminho, metodo = 'GET', corpo) {
+            return fetch(`/api/admin/${caminho}`, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json', 'x-pin': pin },
+                body: corpo ? JSON.stringify(corpo) : undefined,
+            }).then(async r => {
+                const dados = await r.json().catch(() => ({}));
+                if (r.status === 401) { sair('PIN incorreto.'); throw new Error('PIN'); }
+                if (!r.ok) throw new Error(dados.erro || 'Erro no servidor.');
+                return dados;
+            });
+        }
+
+        function sair(motivo) {
+            pin = '';
+            try { sessionStorage.removeItem('dealerPokerPin'); } catch (e) { }
+            $('telaGerenciador').hidden = true;
+            $('telaPin').hidden = false;
+            $('erroPin').textContent = motivo || '';
+        }
+
+        function avisar(texto) {
+            $('mensagem').textContent = texto || '';
+        }
+
+        let mesaMostrada = null;
+
+        function render(e) {
+            $('status').textContent =
+                `${TEXTO_FASE[e.fase] || e.fase} · ${e.jogadoresComCartas}/${e.numeroJogadores} jogadores com cartas`;
+
+            botoes.liberar.disabled = e.fase !== 'aguardando';
+            $('nrJogadores').disabled = e.fase !== 'aguardando';
+            botoes.bloquear.disabled = e.fase !== 'distribuindo';
+            botoes.flop.disabled = !(e.fase === 'distribuindo' || e.fase === 'pre-flop');
+            botoes.turn.disabled = e.fase !== 'flop';
+            botoes.river.disabled = e.fase !== 'turn';
+
+            const chave = e.maoId + ':' + e.mesa.join(',');
+            if (chave !== mesaMostrada) {
+                mesaMostrada = chave;
+                $('divCartas').innerHTML = '';
+                e.mesa.forEach(carta => {
+                    const img = document.createElement('img');
+                    img.src = `/cartas/${carta}`;
+                    $('divCartas').appendChild(img);
+                });
+            }
+
+            $('textarea1').value = e.baralho.join('\n');
+            $('textarea2').value =
+                e.maos.map((m, i) => `Jogador ${i + 1}: ${m}`).join('\n') +
+                (e.queimadas.length ? `\n\nQueimadas: ${e.queimadas.join(' ')}` : '');
+        }
+
+        function atualizar() {
+            if (!pin) return Promise.resolve();
+            return api('estado').then(render).catch(err => {
+                if (err.message !== 'PIN') avisar('Sem conexão com o servidor…');
+            });
+        }
+
+        function acao(caminho, corpo) {
+            return api(caminho, 'POST', corpo)
+                .then(dados => avisar(dados.mensagem || ''))
+                .catch(err => { if (err.message !== 'PIN') avisar(err.message); })
+                .then(atualizar);
+        }
+
+        $('formPin').addEventListener('submit', ev => {
+            ev.preventDefault();
+            pin = $('inputPin').value.trim();
+            api('estado').then(e => {
+                try { sessionStorage.setItem('dealerPokerPin', pin); } catch (err) { }
+                $('telaPin').hidden = true;
+                $('telaGerenciador').hidden = false;
+                $('inputPin').value = '';
+                render(e);
+            }).catch(err => { if (err.message !== 'PIN') $('erroPin').textContent = err.message; });
+        });
+
+        botoes.resetar.addEventListener('click', () => {
+            if (confirm('Começar uma nova mão? As cartas atuais serão descartadas.')) acao('resetar');
+        });
+
+        botoes.liberar.addEventListener('click', () => {
+            const n = parseInt($('nrJogadores').value, 10);
+            if (isNaN(n) || n < 1 || n > 10) {
+                avisar('Informe o número de jogadores (1 a 10).');
+                return;
+            }
+            acao('liberar', { numeroJogadores: n });
+        });
+
+        botoes.bloquear.addEventListener('click', () => acao('bloquear'));
+        botoes.flop.addEventListener('click', () => acao('flop'));
+        botoes.turn.addEventListener('click', () => acao('turn'));
+        botoes.river.addEventListener('click', () => acao('river'));
+
+        // Alt+Q mostra/esconde o painel de conferência
+        window.addEventListener('keydown', ev => {
+            if (ev.altKey && ev.key.toLowerCase() === 'q') $('divTexto').classList.toggle('visivel');
+        });
+
+        // Se o PIN já estiver salvo nesta aba, entra direto
+        if (pin) {
+            api('estado').then(e => {
+                $('telaPin').hidden = true;
+                $('telaGerenciador').hidden = false;
+                render(e);
+            }).catch(() => { });
+        }
+
+        setInterval(atualizar, 2000);
     </script>
 </body>
 
