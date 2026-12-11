@@ -17,20 +17,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Baralho
 // ---------------------------------------------------------------------------
 
-// Nome legível de cada imagem (carta1.png = 10♥, carta2.png = A♦, ...).
-// Usado só no painel do gerenciador.
-const NOMES_CARTAS = [
-    '10♥', 'A♦', 'A♠', 'A♥', 'A♣', '5♥', '5♠', '5♦', '5♣', 'Q♥', 'Q♠', 'Q♦', 'J♣',
-    'Q♣', '10♠', '10♦', '10♣', '2♥', '2♠', '2♦', '2♣', '9♥', '9♠', '9♦', '9♣', '8♥',
-    '8♠', '8♦', '8♣', '4♥', '4♠', '4♦', '4♣', 'K♥', 'K♠', 'K♦', 'K♣', '6♥', '6♠',
-    '6♦', '6♣', '7♥', '7♠', '7♦', '7♣', '3♥', '3♠', '3♦', '3♣', 'J♥', 'J♠', 'J♦',
-];
-const BARALHO_COMPLETO = NOMES_CARTAS.map((_, i) => `carta${i + 1}.png`);
-
-function nomeDaCarta(arquivo) {
-    const n = parseInt(arquivo.replace(/\D/g, ''), 10);
-    return NOMES_CARTAS[n - 1] || arquivo;
-}
+// Imagens public/cartas/carta1.png ... carta52.png
+const BARALHO_COMPLETO = Array.from({ length: 52 }, (_, i) => `carta${i + 1}.png`);
 
 // Embaralhamento Fisher–Yates com gerador criptográfico: todas as ordens
 // têm a mesma chance (o antigo sort(() => Math.random() - 0.5) era viciado).
@@ -133,10 +121,9 @@ admin.get('/estado', (req, res) => {
         numeroJogadores: estado.numeroJogadores,
         jogadoresComCartas: estado.jogadores.size,
         mesa: estado.mesa,
-        // Detalhes para conferência (painel escondido, Alt+Q)
-        baralho: estado.baralho.map(nomeDaCarta),
-        queimadas: estado.queimadas.map(nomeDaCarta),
-        maos: [...estado.jogadores.values()].map(c => c.map(nomeDaCarta).join(' ')),
+        // Só a quantidade: nem o gerenciador vê a ordem do baralho ou as mãos,
+        // porque o dealer também joga.
+        cartasNoBaralho: estado.baralho.length,
     });
 });
 
