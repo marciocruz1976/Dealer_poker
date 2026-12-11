@@ -38,6 +38,15 @@ set DEALER_PIN=1234 && npm start   # Windows (cmd)
 | `mesa.html` | TV / monitor | Mostrar flop, turn e river |
 | `gerenciador` | Computador ou celular do organizador | Controlar a mão (pede o PIN) e jogar também |
 
+## Convidando os jogadores
+
+Há duas formas, e nenhuma depende de saber o IP:
+
+- **QR Code na mesa:** a `mesa.html` mostra um QR Code no canto. Cada um aponta a câmera do celular e entra direto.
+- **Link pelo gerenciador:** na área **Convidar jogadores**, use **Copiar link**, **Enviar no WhatsApp** ou **Mostrar QR Code**.
+
+O link é montado na hora, então continua certo mesmo se o IP do PC mudar. Se o PC tiver placas de rede virtuais (VirtualBox, WSL, VPN), o servidor prefere o IP do Wi-Fi ou do cabo de rede.
+
 ## Uma mão, passo a passo
 
 1. **Gerenciador:** informe o número de jogadores e clique em **Liberar rodada**.
@@ -63,6 +72,8 @@ Públicas:
 - `GET /api/jogador?token=...`: fase da mão e cartas deste jogador
 - `POST /api/pegar-cartas` `{ token }`: recebe as 2 cartas
 - `GET /api/mesa`: cartas comunitárias
+- `GET /api/convite`: link para os jogadores entrarem
+- `GET /api/convite-qrcode.svg`: QR Code desse link
 
 Gerenciador (cabeçalho `x-pin`):
 - `GET /api/admin/estado`

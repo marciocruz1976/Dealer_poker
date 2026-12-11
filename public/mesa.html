@@ -15,7 +15,7 @@
 
         #divCartas {
             position: fixed;
-            top: 50%;
+            top: 42%;
             left: 50%;
             transform: translate(-50%, -50%);
             padding: 20px;
@@ -23,7 +23,7 @@
             border: 1px solid white;
             box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
             width: 85vw;
-            height: 55vh;
+            height: 52vh;
             overflow: auto;
             display: flex;
             flex-wrap: wrap;
@@ -49,12 +49,42 @@
             opacity: 0.7;
             font-size: 2vh;
         }
+
+        /* Convite: QR Code no canto para os jogadores entrarem */
+        #convite {
+            position: fixed;
+            right: 2vw;
+            bottom: 2vh;
+            text-align: center;
+            color: white;
+            font-size: 1.6vh;
+        }
+
+        #convite img {
+            width: 17vh;
+            height: 17vh;
+            background: white;
+            padding: 0.6vh;
+            border-radius: 0.8vh;
+            display: block;
+            margin: 0 auto 0.6vh;
+        }
+
+        #convite span {
+            display: block;
+            opacity: 0.8;
+        }
     </style>
 </head>
 
 <body>
     <div id="divCartas"></div>
     <div id="status"></div>
+    <div id="convite">
+        <img src="/api/convite-qrcode.svg" alt="QR Code para entrar no jogo">
+        <span>Aponte a câmera para jogar</span>
+        <span id="linkConvite"></span>
+    </div>
 
     <script>
         const divCartas = document.getElementById('divCartas');
@@ -90,6 +120,12 @@
                 })
                 .catch(() => { status.textContent = 'Sem conexão com o servidor…'; });
         }
+
+        // Link escrito embaixo do QR Code, para quem preferir digitar
+        fetch('/api/convite')
+            .then(r => r.json())
+            .then(d => { document.getElementById('linkConvite').textContent = d.url.replace(/^https?:\/\//, ''); })
+            .catch(() => { });
 
         atualizarCartas();
         setInterval(atualizarCartas, 1000);
