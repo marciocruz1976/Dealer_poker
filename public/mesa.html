@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="pt-br">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mesa</title>
     <style>
         body {
-            background-color: #03300B; /* Define a cor de fundo para verde */
-            margin: 0; /* Remove margens padrão do body */
-            padding: 0; /* Remove preenchimento padrão do body */
-            font-family: Arial, sans-serif; /* Define uma fonte para o texto */
+            background-color: #03300B;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
         }
 
         #divCartas {
@@ -21,66 +22,78 @@
             border-radius: 10px;
             border: 1px solid white;
             box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
-            width: 85vw; /* Define a largura da div de cartas como 90% da largura da tela */
-            height: 55vh; /* Define a altura da div de cartas como 70% da altura da tela */
-            overflow: auto; /* Adiciona uma barra de rolagem se o conteúdo exceder as dimensões da div */
-            display: flex; /* Define um layout flexível para as cartas */
-            flex-wrap: wrap; /* Permite que as cartas quebrem para a próxima linha */
-            justify-content: center; /* Centraliza as cartas horizontalmente */
-            align-items: center; /* Centraliza as cartas verticalmente */
+            width: 85vw;
+            height: 55vh;
+            overflow: auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
         }
 
-        /* Estilos opcionais para as cartas */
         .carta {
-            max-width: 18%; /* Defina a largura máxima das cartas como 25% da largura da div de cartas */
-            height: auto; /* Permite que a altura das cartas seja ajustada automaticamente */
-            margin: 3px; /* Adiciona um espaçamento entre as cartas */
-            box-sizing: border-box; /* Inclui a borda e o preenchimento no tamanho total da carta */
+            max-width: 18%;
+            max-height: 100%;
+            height: auto;
+            margin: 3px;
+            box-sizing: border-box;
+        }
+
+        #status {
+            position: fixed;
+            bottom: 5vh;
+            width: 100%;
+            text-align: center;
+            color: white;
+            opacity: 0.7;
+            font-size: 2vh;
         }
     </style>
 </head>
+
 <body>
     <div id="divCartas"></div>
+    <div id="status"></div>
 
     <script>
-        // Função para fazer uma requisição à rota /mostrar-mesa e atualizar a div com as cartas
+        const divCartas = document.getElementById('divCartas');
+        const status = document.getElementById('status');
+        const TEXTO_FASE = {
+            'aguardando': 'Aguardando nova mão',
+            'distribuindo': 'Distribuindo as cartas',
+            'pre-flop': 'Pré-flop',
+            'flop': 'Flop',
+            'turn': 'Turn',
+            'river': 'River',
+        };
+
+        let mesaMostrada = null;
+
         function atualizarCartas() {
-            fetch('ip.txt')
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Erro ao carregar o arquivo IP');
-                    }
-                    return response.text();
+            fetch('/api/mesa')
+                .then(r => r.json())
+                .then(dados => {
+                    status.textContent = TEXTO_FASE[dados.fase] || '';
+                    const chave = dados.maoId + ':' + dados.mesa.join(',');
+                    if (chave === mesaMostrada) return; // só redesenha quando muda
+                    mesaMostrada = chave;
+
+                    divCartas.innerHTML = '';
+                    dados.mesa.forEach(carta => {
+                        const img = document.createElement('img');
+                        img.src = `/cartas/${carta}`;
+                        img.alt = 'Carta da mesa';
+                        img.classList.add('carta');
+                        divCartas.appendChild(img);
+                    });
                 })
-                .then(ip => {
-                    const enderecoServidor = `http://${ip.trim()}/mostrar-mesa`;
-                    fetch(enderecoServidor)
-                        .then(response => response.json())
-                        .then(cartas => {
-                            const divCartas = document.getElementById('divCartas');
-                            divCartas.innerHTML = ''; // Limpa o conteúdo atual da div
-    
-                            cartas.forEach(carta => {
-                                const img = document.createElement('img');
-                                img.src = `http://${ip.trim()}/cartas/${carta}`;
-                                img.alt = carta;
-                                img.classList.add('carta'); // Adiciona a classe "carta" para estilização opcional
-                                divCartas.appendChild(img); // Adiciona a imagem à div
-                            });
-                        })
-                        .catch(error => console.error('Erro ao obter as cartas na mesa:', error));
-                })
-                .catch(error => {
-                    console.error('Erro ao carregar o arquivo IP:', error);
-                });
+                .catch(() => { status.textContent = 'Sem conexão com o servidor…'; });
         }
-    
-        // Função para atualizar as cartas na mesa a cada 3 segundos
+
+        atualizarCartas();
         setInterval(atualizarCartas, 1000);
-    
-        // Ao carregar a página, faz a primeira atualização das cartas na mesa
-        window.onload = atualizarCartas;
     </script>
-    
 </body>
+
 </html>
