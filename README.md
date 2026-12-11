@@ -36,7 +36,7 @@ set DEALER_PIN=1234 && npm start   # Windows (cmd)
 |---|---|---|
 | `jogador.html` | Celular de cada jogador | Pegar e ver as 2 cartas da mão |
 | `mesa.html` | TV / monitor | Mostrar flop, turn e river |
-| `gerenciador` | Computador ou celular do organizador | Controlar a mão (pede o PIN) |
+| `gerenciador` | Computador ou celular do organizador | Controlar a mão (pede o PIN) e jogar também |
 
 ## Uma mão, passo a passo
 
@@ -46,13 +46,15 @@ set DEALER_PIN=1234 && npm start   # Windows (cmd)
 4. **Gerenciador:** **Flop**, **Turn** e **River**, nessa ordem. Uma carta é queimada antes de cada etapa, como na mesa real.
 5. **Nova mão (resetar)** embaralha de novo e limpa as telas de todos.
 
-No gerenciador, **Alt+Q** mostra um painel de conferência com o baralho restante, as mãos dos jogadores e as cartas queimadas.
+### O dealer também joga
+
+O gerenciador tem a área **Minhas cartas**, que funciona igual ao celular de um jogador. Lembre de **se contar** no número de jogadores (3 amigos + você = 4). Suas cartas aparecem viradas; toque nelas ou em **Mostrar** para ver e esconda de novo depois. A cada nova mão elas voltam a ficar viradas.
 
 ## Regras que o servidor garante
 
 - O baralho é embaralhado uma vez por mão, com Fisher–Yates e gerador criptográfico.
 - Cada celular recebe no máximo 2 cartas por mão. Se o jogador recarregar a página, as mesmas cartas aparecem de novo.
-- A mesa e os jogadores **não** conseguem ver as cartas dos outros. Só o gerenciador, com o PIN, vê tudo.
+- Ninguém vê as cartas dos outros nem a ordem do baralho, nem mesmo o gerenciador, porque o dealer também joga.
 - Flop, turn e river só podem ser abertos na ordem certa.
 
 ## Rotas da API

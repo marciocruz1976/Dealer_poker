@@ -18,7 +18,7 @@
             width: 90%;
             max-width: 1000px;
             margin: 0 auto;
-            padding-top: 20px;
+            padding: 20px 0;
         }
 
         #divBotoes {
@@ -47,12 +47,18 @@
             color: #ffd27f;
         }
 
+        h3 {
+            margin: 0 0 10px;
+            font-weight: normal;
+            opacity: 0.8;
+        }
+
         #divCartas {
             display: flex;
             justify-content: center;
             gap: 10px;
             min-height: 150px;
-            margin-bottom: 20px;
+            margin-bottom: 24px;
         }
 
         #divCartas img {
@@ -60,24 +66,34 @@
             height: auto;
         }
 
-        #divTexto {
-            display: none;
-            gap: 16px;
+        /* Área do dealer como jogador */
+        #minhaArea {
+            background-color: #03300B;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
         }
 
-        #divTexto.visivel {
+        #minhasCartas {
             display: flex;
+            justify-content: center;
+            gap: 10px;
+            min-height: 150px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            user-select: none;
         }
 
-        #divTexto div {
-            flex: 1;
+        #minhasCartas img {
+            max-width: 100px;
+            height: auto;
+            border-radius: 6px;
         }
 
-        textarea {
-            width: 100%;
-            height: 300px;
-            resize: none;
-            box-sizing: border-box;
+        #minhaMensagem {
+            min-height: 1.4em;
+            margin-top: 8px;
+            opacity: 0.85;
         }
 
         #telaPin {
@@ -111,18 +127,17 @@
         </div>
         <div id="status"></div>
         <div id="mensagem"></div>
+
+        <h3>Mesa</h3>
         <div id="divCartas"></div>
 
-        <!-- Painel de conferência: Alt+Q mostra/esconde -->
-        <div id="divTexto">
-            <div>
-                <strong>Baralho restante</strong>
-                <textarea id="textarea1" readonly></textarea>
-            </div>
-            <div>
-                <strong>Mãos dos jogadores / queimadas</strong>
-                <textarea id="textarea2" readonly></textarea>
-            </div>
+        <!-- O dealer também joga: funciona igual ao celular de um jogador -->
+        <div id="minhaArea">
+            <h3>Minhas cartas</h3>
+            <div id="minhasCartas" title="Toque para mostrar/esconder"></div>
+            <button id="btnPegarMinhas" hidden>Pegar minhas cartas</button>
+            <button id="btnMostrar" hidden>Mostrar</button>
+            <div id="minhaMensagem"></div>
         </div>
     </div>
 
@@ -148,7 +163,10 @@
         let pin = '';
         try { pin = sessionStorage.getItem('dealerPokerPin') || ''; } catch (e) { }
 
-        // Chamada às rotas protegidas, sempre enviando o PIN
+        // ------------------------------------------------------------------
+        // Controle da mão (rotas protegidas pelo PIN)
+        // ------------------------------------------------------------------
+
         function api(caminho, metodo = 'GET', corpo) {
             return fetch(`/api/admin/${caminho}`, {
                 method: metodo,
@@ -174,6 +192,16 @@
             $('mensagem').textContent = texto || '';
         }
 
+        function mostrarImagens(div, cartas) {
+            div.innerHTML = '';
+            cartas.forEach(carta => {
+                const img = document.createElement('img');
+                img.src = `/cartas/${carta}`;
+                img.alt = 'Carta';
+                div.appendChild(img);
+            });
+        }
+
         let mesaMostrada = null;
 
         function render(e) {
@@ -190,32 +218,120 @@
             const chave = e.maoId + ':' + e.mesa.join(',');
             if (chave !== mesaMostrada) {
                 mesaMostrada = chave;
-                $('divCartas').innerHTML = '';
-                e.mesa.forEach(carta => {
-                    const img = document.createElement('img');
-                    img.src = `/cartas/${carta}`;
-                    $('divCartas').appendChild(img);
-                });
+                mostrarImagens($('divCartas'), e.mesa);
             }
-
-            $('textarea1').value = e.baralho.join('\n');
-            $('textarea2').value =
-                e.maos.map((m, i) => `Jogador ${i + 1}: ${m}`).join('\n') +
-                (e.queimadas.length ? `\n\nQueimadas: ${e.queimadas.join(' ')}` : '');
         }
 
-        function atualizar() {
-            if (!pin) return Promise.resolve();
-            return api('estado').then(render).catch(err => {
-                if (err.message !== 'PIN') avisar('Sem conexão com o servidor…');
+        // ------------------------------------------------------------------
+        // Minhas cartas (o dealer como jogador)
+        // ------------------------------------------------------------------
+
+        // Mesma identificação usada no jogador.html: se o dealer abrir as
+        // duas páginas no mesmo navegador, continua sendo o mesmo jogador.
+        function obterToken() {
+            let token = null;
+            try { token = localStorage.getItem('dealerPokerToken'); } catch (e) { }
+            if (!token) {
+                token = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+                try { localStorage.setItem('dealerPokerToken', token); } catch (e) { }
+            }
+            return token;
+        }
+        const token = obterToken();
+
+        let minhasCartas = [];
+        let minhaMao = null;
+        let cartasVisiveis = false; // escondidas por padrão: a tela fica à vista na mesa
+        let minhaTelaDesenhada = null;
+
+        function renderMinhasCartas() {
+            const chave = minhasCartas.join(',') + ':' + cartasVisiveis;
+            if (chave === minhaTelaDesenhada) return; // evita piscar
+            minhaTelaDesenhada = chave;
+
+            $('minhasCartas').innerHTML = '';
+            minhasCartas.forEach(carta => {
+                const img = document.createElement('img');
+                img.src = cartasVisiveis ? `/cartas/${carta}` : '/verso.png';
+                img.alt = cartasVisiveis ? 'Sua carta' : 'Carta virada';
+                $('minhasCartas').appendChild(img);
             });
+            $('btnMostrar').hidden = minhasCartas.length === 0;
+            $('btnMostrar').textContent = cartasVisiveis ? 'Esconder' : 'Mostrar';
+        }
+
+        function atualizarMinhasCartas() {
+            return fetch(`/api/jogador?token=${encodeURIComponent(token)}`)
+                .then(r => r.json())
+                .then(dados => {
+                    // Nova mão: volta a esconder as cartas
+                    if (dados.maoId !== minhaMao) {
+                        minhaMao = dados.maoId;
+                        cartasVisiveis = false;
+                    }
+                    minhasCartas = dados.cartas;
+                    renderMinhasCartas();
+
+                    const temCartas = minhasCartas.length > 0;
+                    const podePegar = !temCartas && dados.fase === 'distribuindo' && dados.vagasRestantes > 0;
+                    $('btnPegarMinhas').hidden = !podePegar;
+                    $('btnPegarMinhas').disabled = false;
+
+                    if (temCartas) $('minhaMensagem').textContent = '';
+                    else if (dados.fase === 'aguardando') $('minhaMensagem').textContent = 'Libere a rodada para pegar suas cartas.';
+                    else if (podePegar) $('minhaMensagem').textContent = 'Lembre de contar você no número de jogadores.';
+                    else $('minhaMensagem').textContent = 'Você está fora desta mão.';
+                })
+                .catch(() => { });
+        }
+
+        $('btnPegarMinhas').addEventListener('click', () => {
+            $('btnPegarMinhas').disabled = true;
+            fetch('/api/pegar-cartas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token }),
+            })
+                .then(r => r.json())
+                .then(dados => { if (dados.erro) $('minhaMensagem').textContent = dados.erro; })
+                .catch(() => { $('minhaMensagem').textContent = 'Erro ao pegar as cartas. Tente de novo.'; })
+                .then(atualizarTudo);
+        });
+
+        function alternarVisibilidade() {
+            if (!minhasCartas.length) return;
+            cartasVisiveis = !cartasVisiveis;
+            renderMinhasCartas();
+        }
+        $('btnMostrar').addEventListener('click', alternarVisibilidade);
+        $('minhasCartas').addEventListener('click', alternarVisibilidade);
+
+        // ------------------------------------------------------------------
+        // Atualização e ações
+        // ------------------------------------------------------------------
+
+        function atualizarTudo() {
+            if (!pin) return Promise.resolve();
+            return Promise.all([
+                api('estado').then(render).catch(err => {
+                    if (err.message !== 'PIN') avisar('Sem conexão com o servidor…');
+                }),
+                atualizarMinhasCartas(),
+            ]);
         }
 
         function acao(caminho, corpo) {
             return api(caminho, 'POST', corpo)
                 .then(dados => avisar(dados.mensagem || ''))
                 .catch(err => { if (err.message !== 'PIN') avisar(err.message); })
-                .then(atualizar);
+                .then(atualizarTudo);
+        }
+
+        function entrar(e) {
+            $('telaPin').hidden = true;
+            $('telaGerenciador').hidden = false;
+            render(e);
+            atualizarMinhasCartas();
         }
 
         $('formPin').addEventListener('submit', ev => {
@@ -223,10 +339,8 @@
             pin = $('inputPin').value.trim();
             api('estado').then(e => {
                 try { sessionStorage.setItem('dealerPokerPin', pin); } catch (err) { }
-                $('telaPin').hidden = true;
-                $('telaGerenciador').hidden = false;
                 $('inputPin').value = '';
-                render(e);
+                entrar(e);
             }).catch(err => { if (err.message !== 'PIN') $('erroPin').textContent = err.message; });
         });
 
@@ -237,7 +351,7 @@
         botoes.liberar.addEventListener('click', () => {
             const n = parseInt($('nrJogadores').value, 10);
             if (isNaN(n) || n < 1 || n > 10) {
-                avisar('Informe o número de jogadores (1 a 10).');
+                avisar('Informe o número de jogadores (1 a 10), contando você.');
                 return;
             }
             acao('liberar', { numeroJogadores: n });
@@ -248,21 +362,10 @@
         botoes.turn.addEventListener('click', () => acao('turn'));
         botoes.river.addEventListener('click', () => acao('river'));
 
-        // Alt+Q mostra/esconde o painel de conferência
-        window.addEventListener('keydown', ev => {
-            if (ev.altKey && ev.key.toLowerCase() === 'q') $('divTexto').classList.toggle('visivel');
-        });
-
         // Se o PIN já estiver salvo nesta aba, entra direto
-        if (pin) {
-            api('estado').then(e => {
-                $('telaPin').hidden = true;
-                $('telaGerenciador').hidden = false;
-                render(e);
-            }).catch(() => { });
-        }
+        if (pin) api('estado').then(entrar).catch(() => { });
 
-        setInterval(atualizar, 2000);
+        setInterval(atualizarTudo, 2000);
     </script>
 </body>
 
