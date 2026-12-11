@@ -96,6 +96,38 @@
             opacity: 0.85;
         }
 
+        /* Convidar jogadores: link, WhatsApp e QR Code */
+        #convite {
+            margin-top: 20px;
+            background-color: #0b3352;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        #linkConvite {
+            font-family: monospace;
+            font-size: 16px;
+            word-break: break-all;
+            margin-bottom: 10px;
+            user-select: all;
+        }
+
+        #qrConvite {
+            width: 220px;
+            height: 220px;
+            background: white;
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+
+        #avisoConvite {
+            min-height: 1.4em;
+            margin-top: 8px;
+            color: #ffd27f;
+        }
+
         #telaPin {
             text-align: center;
             padding-top: 20vh;
@@ -138,6 +170,17 @@
             <button id="btnPegarMinhas" hidden>Pegar minhas cartas</button>
             <button id="btnMostrar" hidden>Mostrar</button>
             <div id="minhaMensagem"></div>
+        </div>
+
+        <!-- Duas formas de chamar a turma: mandar o link ou mostrar o QR Code -->
+        <div id="convite">
+            <h3>Convidar jogadores</h3>
+            <div id="linkConvite">…</div>
+            <button id="btnCopiar">Copiar link</button>
+            <button id="btnWhatsapp">Enviar no WhatsApp</button>
+            <button id="btnQr">Mostrar QR Code</button>
+            <div id="avisoConvite"></div>
+            <img id="qrConvite" alt="QR Code para entrar no jogo" hidden>
         </div>
     </div>
 
@@ -361,6 +404,58 @@
         botoes.flop.addEventListener('click', () => acao('flop'));
         botoes.turn.addEventListener('click', () => acao('turn'));
         botoes.river.addEventListener('click', () => acao('river'));
+
+        // ------------------------------------------------------------------
+        // Convidar jogadores
+        // ------------------------------------------------------------------
+
+        let linkConvite = '';
+        fetch('/api/convite')
+            .then(r => r.json())
+            .then(d => { linkConvite = d.url; $('linkConvite').textContent = d.url; })
+            .catch(() => { $('linkConvite').textContent = 'Não foi possível obter o link.'; });
+
+        function avisoConvite(texto) {
+            $('avisoConvite').textContent = texto;
+            setTimeout(() => { if ($('avisoConvite').textContent === texto) $('avisoConvite').textContent = ''; }, 3000);
+        }
+
+        // Cópia "à moda antiga": funciona mesmo quando a página não está em https
+        function copiarSemClipboardApi(texto) {
+            const campo = document.createElement('textarea');
+            campo.value = texto;
+            campo.style.position = 'fixed';
+            campo.style.opacity = '0';
+            document.body.appendChild(campo);
+            campo.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { }
+            campo.remove();
+            return ok;
+        }
+
+        $('btnCopiar').addEventListener('click', () => {
+            if (!linkConvite) return;
+            const copiar = navigator.clipboard && window.isSecureContext
+                ? navigator.clipboard.writeText(linkConvite).then(() => true, () => copiarSemClipboardApi(linkConvite))
+                : Promise.resolve(copiarSemClipboardApi(linkConvite));
+            copiar.then(ok => avisoConvite(ok ? 'Link copiado!' : 'Não deu para copiar. Selecione o link e copie manualmente.'));
+        });
+
+        $('btnWhatsapp').addEventListener('click', () => {
+            if (!linkConvite) return;
+            // Só avisa do Wi-Fi quando o link é da rede de casa (não quando está na nuvem)
+            const redeLocal = /^http:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(linkConvite);
+            const texto = `Bora jogar poker! Entra por aqui${redeLocal ? ' (precisa estar no mesmo Wi-Fi)' : ''}: ${linkConvite}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+        });
+
+        $('btnQr').addEventListener('click', () => {
+            const qr = $('qrConvite');
+            if (qr.hidden && !qr.src) qr.src = '/api/convite-qrcode.svg';
+            qr.hidden = !qr.hidden;
+            $('btnQr').textContent = qr.hidden ? 'Mostrar QR Code' : 'Esconder QR Code';
+        });
 
         // Se o PIN já estiver salvo nesta aba, entra direto
         if (pin) api('estado').then(entrar).catch(() => { });

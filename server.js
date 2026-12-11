@@ -2,9 +2,14 @@ const express = require('express');
 const crypto = require('crypto');
 const os = require('os');
 const path = require('path');
+const QRCode = require('qrcode');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Em hospedagens na nuvem (Render etc.) o servidor fica atrás de um proxy HTTPS;
+// isso faz o link de convite sair com https:// nesses casos.
+app.set('trust proxy', true);
 
 // PIN do gerenciador: defina DEALER_PIN para escolher um fixo.
 // Se não definir, um PIN aleatório de 4 dígitos é gerado a cada início do servidor.
@@ -99,6 +104,34 @@ app.get('/api/mesa', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// Convite: link e QR Code para os jogadores entrarem
+// ---------------------------------------------------------------------------
+
+// Monta o endereço do jogador a partir de como esta página foi aberta.
+// Se foi pelo "localhost" (no próprio PC), troca pelo IP da rede, que é o
+// que os celulares conseguem acessar.
+function linkJogador(req) {
+    const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(req.hostname);
+    if (local) {
+        const ip = enderecosNaRede()[0];
+        if (ip) return `http://${ip}:${PORT}/jogador.html`;
+    }
+    return `${req.protocol}://${req.get('host')}/jogador.html`;
+}
+
+app.get('/api/convite', (req, res) => {
+    res.json({ url: linkJogador(req) });
+});
+
+app.get('/api/convite-qrcode.svg', (req, res, next) => {
+    QRCode.toString(linkJogador(req), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
+        .then(svg => {
+            res.type('image/svg+xml').set('Cache-Control', 'no-store').send(svg);
+        })
+        .catch(next);
+});
+
+// ---------------------------------------------------------------------------
 // Rotas do gerenciador (exigem o PIN no cabeçalho "x-pin")
 // ---------------------------------------------------------------------------
 
@@ -183,11 +216,31 @@ app.use((err, req, res, next) => {
 // Início
 // ---------------------------------------------------------------------------
 
+// Placas de rede virtuais (VirtualBox, VMware, WSL, Docker, VPN...) têm IPs
+// que os celulares não alcançam, então ficam por último.
+const REDE_VIRTUAL = /virtual|vmware|vbox|vethernet|wsl|hyper-v|docker|br-|veth|tun|tap|utun|zerotier|tailscale|hamachi|loopback/i;
+
 function enderecosNaRede() {
-    return Object.values(os.networkInterfaces())
-        .flat()
-        .filter(i => i && i.family === 'IPv4' && !i.internal)
-        .map(i => i.address);
+    let interfaces;
+    try {
+        interfaces = os.networkInterfaces();
+    } catch (e) {
+        // Em alguns Android (Termux) o sistema não deixa ler as placas de rede
+        return [];
+    }
+    const lista = [];
+    for (const [nome, enderecos] of Object.entries(interfaces)) {
+        for (const i of enderecos || []) {
+            if (i.family !== 'IPv4' && i.family !== 4) continue;
+            if (i.internal) continue;
+            const virtual = REDE_VIRTUAL.test(nome);
+            const residencial = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address);
+            // Prioridade: placa real com IP de rede doméstica > placa real > virtual
+            const peso = (virtual ? 2 : 0) + (residencial ? 0 : 1);
+            lista.push({ endereco: i.address, peso });
+        }
+    }
+    return lista.sort((a, b) => a.peso - b.peso).map(i => i.endereco);
 }
 
 app.listen(PORT, '0.0.0.0', () => {
