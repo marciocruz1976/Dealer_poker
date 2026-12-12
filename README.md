@@ -42,7 +42,7 @@ set DEALER_PIN=1234 && npm start   # Windows (cmd)
 
 Há duas formas, e nenhuma depende de saber o IP:
 
-- **QR Code na mesa:** a `mesa.html` mostra um QR Code no canto. Cada um aponta a câmera do celular e entra direto.
+- **QR Code na mesa:** enquanto os jogadores podem entrar, a `mesa.html` mostra um QR Code grande no meio, com o link embaixo. Cada um aponta a câmera do celular e entra direto. Quando o gerenciador bloqueia os jogadores (ou abre o flop), o QR Code some e a mesa fica livre para as cartas.
 - **Link pelo gerenciador:** na área **Convidar jogadores**, use **Copiar link**, **Enviar no WhatsApp** ou **Mostrar QR Code**.
 
 O link é montado na hora, então continua certo mesmo se o IP do PC mudar. Se o PC tiver placas de rede virtuais (VirtualBox, WSL, VPN), o servidor prefere o IP do Wi-Fi ou do cabo de rede.
