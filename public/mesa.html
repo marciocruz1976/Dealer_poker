@@ -15,7 +15,7 @@
 
         #divCartas {
             position: fixed;
-            top: 42%;
+            top: 47%;
             left: 50%;
             transform: translate(-50%, -50%);
             padding: 20px;
@@ -50,45 +50,62 @@
             font-size: 2vh;
         }
 
-        /* Convite: QR Code no canto para os jogadores entrarem */
+        /* Convite: QR Code grande no meio da mesa enquanto os jogadores entram.
+           Some de vez quando o gerenciador bloqueia os jogadores. */
         #convite {
             position: fixed;
-            right: 2vw;
-            bottom: 2vh;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
             text-align: center;
             color: white;
-            font-size: 1.6vh;
+            font-size: 3vmin;
+        }
+
+        #convite[hidden] {
+            display: none;
         }
 
         #convite img {
-            width: 17vh;
-            height: 17vh;
+            width: 50vmin;
+            height: 50vmin;
             background: white;
-            padding: 0.6vh;
-            border-radius: 0.8vh;
+            padding: 1.5vmin;
+            border-radius: 2vmin;
             display: block;
-            margin: 0 auto 0.6vh;
+            margin: 0 auto 2vmin;
         }
 
         #convite span {
             display: block;
+        }
+
+        #linkConvite {
             opacity: 0.8;
+            font-family: monospace;
+            margin-top: 1vmin;
+            word-break: break-all;
+        }
+
+        #divCartas[hidden] {
+            display: none;
         }
     </style>
 </head>
 
 <body>
-    <div id="divCartas"></div>
+    <div id="divCartas" hidden></div>
     <div id="status"></div>
     <div id="convite">
         <img src="/api/convite-qrcode.svg" alt="QR Code para entrar no jogo">
-        <span>Aponte a câmera para jogar</span>
+        <span>Aponte a câmera para entrar no jogo</span>
         <span id="linkConvite"></span>
     </div>
 
     <script>
         const divCartas = document.getElementById('divCartas');
         const status = document.getElementById('status');
+        const convite = document.getElementById('convite');
         const TEXTO_FASE = {
             'aguardando': 'Aguardando nova mão',
             'distribuindo': 'Distribuindo as cartas',
@@ -105,6 +122,13 @@
                 .then(r => r.json())
                 .then(dados => {
                     status.textContent = TEXTO_FASE[dados.fase] || '';
+
+                    // Enquanto os jogadores podem entrar, a mesa mostra o convite.
+                    // Depois do bloqueio, o convite some e ficam só as cartas.
+                    const entrando = dados.fase === 'aguardando' || dados.fase === 'distribuindo';
+                    convite.hidden = !entrando;
+                    divCartas.hidden = entrando;
+
                     const chave = dados.maoId + ':' + dados.mesa.join(',');
                     if (chave === mesaMostrada) return; // só redesenha quando muda
                     mesaMostrada = chave;
