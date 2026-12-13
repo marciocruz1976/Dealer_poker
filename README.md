@@ -47,6 +47,20 @@ Há duas formas, e nenhuma depende de saber o IP:
 
 O link é montado na hora, então continua certo mesmo se o IP do PC mudar. Se o PC tiver placas de rede virtuais (VirtualBox, WSL, VPN), o servidor prefere o IP do Wi-Fi ou do cabo de rede.
 
+## Abrindo a mesa na TV sem digitar o endereço todo
+
+Digitar `http://192.168.1.113:3000/mesa.html` com o controle da TV é chato. Por isso existe uma tela de entrada publicada no GitHub:
+
+**https://marciocruz1976.github.io/Dealer_poker/**
+
+1. Abra esse endereço no navegador da TV uma vez e salve nos favoritos.
+2. Digite só o **final do IP**, que o terminal mostra (ex.: `113`), e aperte OK. A tela monta o endereço e abre a mesa.
+3. Da próxima vez, ela já mostra o botão **Abrir de novo**, com o último IP.
+
+Ela também entende o IP inteiro sem pontos (`1921681113`) ou com pontos. Se a sua rede não começa com `192.168.1.`, mude em **Ajustes**.
+
+Outro atalho: digitar só `IP:3000` (ex.: `192.168.1.113:3000`) abre um menu com Mesa, Jogador e Gerenciador.
+
 ## Uma mão, passo a passo
 
 1. **Gerenciador:** informe o número de jogadores e clique em **Liberar rodada**.
