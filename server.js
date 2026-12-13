@@ -22,8 +22,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Baralho
 // ---------------------------------------------------------------------------
 
-// Imagens public/cartas/carta1.png ... carta52.png
-const BARALHO_COMPLETO = Array.from({ length: 52 }, (_, i) => `carta${i + 1}.png`);
+// Imagens em public/cartas/ ("A-espadas.svg", "10-copas.svg"...), geradas por
+// ferramentas/gerar-cartas.js (npm run cartas)
+const { VALORES, NAIPES, nomeArquivo } = require('./ferramentas/gerar-cartas');
+const BARALHO_COMPLETO = NAIPES.flatMap(n => VALORES.map(v => nomeArquivo(v, n.nome)));
 
 // Embaralhamento Fisher–Yates com gerador criptográfico: todas as ordens
 // têm a mesma chance (o antigo sort(() => Math.random() - 0.5) era viciado).

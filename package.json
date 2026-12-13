@@ -4,7 +4,8 @@
   "description": "Dealer eletrônico de Texas Hold'em para jogar em casa pela rede Wi-Fi",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "cartas": "node ferramentas/gerar-cartas.js"
   },
   "engines": {
     "node": ">=16"

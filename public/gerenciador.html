@@ -295,7 +295,7 @@
             $('minhasCartas').innerHTML = '';
             minhasCartas.forEach(carta => {
                 const img = document.createElement('img');
-                img.src = cartasVisiveis ? `/cartas/${carta}` : '/verso.png';
+                img.src = cartasVisiveis ? `/cartas/${carta}` : '/verso.svg';
                 img.alt = cartasVisiveis ? 'Sua carta' : 'Carta virada';
                 $('minhasCartas').appendChild(img);
             });
