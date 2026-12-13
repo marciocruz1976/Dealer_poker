@@ -81,3 +81,11 @@ Gerenciador (cabeçalho `x-pin`):
 - `POST /api/admin/liberar` `{ numeroJogadores }`
 - `POST /api/admin/bloquear`
 - `POST /api/admin/flop` · `/turn` · `/river`
+
+## Cartas
+
+As cartas são desenhos vetoriais (SVG), nítidos em qualquer tamanho de tela, com índices grandes nos cantos para ler de longe. Elas são geradas pelo script `ferramentas/gerar-cartas.js`. Para mudar cores ou desenhos, edite o script e rode:
+
+```bash
+npm run cartas
+```
