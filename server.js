@@ -252,6 +252,9 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log(`  Jogadores:   ${base}/jogador.html`);
     console.log(`  Mesa:        ${base}/mesa.html`);
     console.log(`  Gerenciador: ${base}/gerenciador`);
+    if (ips.length) {
+        console.log(`  Na TV: abra marciocruz1976.github.io/Dealer_poker e digite ${ips[0].split('.').pop()}`);
+    }
     if (ips.length > 1) console.log(`  (outros IPs desta máquina: ${ips.slice(1).join(', ')})`);
     console.log(`  PIN do gerenciador: ${PIN}`);
 });

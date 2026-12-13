@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dealer Poker — Abrir a mesa</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #03300B;
+            color: white;
+            font-family: Arial, Helvetica, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        main {
+            width: min(92vw, 900px);
+        }
+
+        h1 {
+            font-size: clamp(28px, 5vmin, 56px);
+            margin: 0 0 3vmin;
+        }
+
+        p {
+            font-size: clamp(18px, 3vmin, 30px);
+            margin: 1.5vmin 0;
+            opacity: 0.85;
+        }
+
+        input {
+            font-size: clamp(36px, 9vmin, 96px);
+            width: 100%;
+            text-align: center;
+            padding: 1.5vmin;
+            border-radius: 2vmin;
+            border: 4px solid #ffffff55;
+            background: #ffffff;
+            color: #111;
+            letter-spacing: 0.1em;
+        }
+
+        button {
+            font-size: clamp(20px, 3.5vmin, 36px);
+            padding: 1.6vmin 3vmin;
+            margin: 1vmin;
+            border-radius: 1.5vmin;
+            border: 3px solid transparent;
+            background: #ffffff;
+            color: #03300B;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button.secundario {
+            background: transparent;
+            color: white;
+            border-color: #ffffff88;
+            font-weight: normal;
+        }
+
+        /* Foco bem visível: na TV a navegação é pelas setas do controle */
+        input:focus,
+        button:focus {
+            outline: 6px solid #FFD54F;
+            outline-offset: 4px;
+        }
+
+        #previa {
+            font-family: monospace;
+            font-size: clamp(18px, 3.2vmin, 34px);
+            min-height: 1.4em;
+            margin: 2vmin 0;
+            word-break: break-all;
+        }
+
+        #previa.erro {
+            color: #FFB4A9;
+        }
+
+        #ajustes {
+            margin-top: 3vmin;
+            padding: 2vmin;
+            border-radius: 2vmin;
+            background: #ffffff14;
+        }
+
+        #ajustes input {
+            font-size: clamp(20px, 4vmin, 40px);
+            width: auto;
+            max-width: 60%;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>♠ Abrir a mesa</h1>
+
+        <div id="blocoUltimo" hidden>
+            <button id="btnUltimo">Abrir de novo</button>
+            <p>ou digite outro endereço:</p>
+        </div>
+
+        <p id="instrucao">Digite o final do IP que aparece no terminal</p>
+        <input id="entrada" type="text" inputmode="decimal" autocomplete="off" autofocus
+            aria-label="Final do IP do servidor">
+        <div id="previa"></div>
+        <button id="btnAbrir">Abrir mesa</button>
+        <button id="btnAjustes" class="secundario">Ajustes</button>
+
+        <div id="ajustes" hidden>
+            <p>Início do IP da sua rede:</p>
+            <div id="prefixos"></div>
+            <p>
+                Outro início: <input id="prefixoLivre" type="text" inputmode="decimal" placeholder="192.168.1.">
+            </p>
+            <p>
+                Porta: <input id="porta" type="text" inputmode="numeric" placeholder="3000" style="max-width:30%">
+            </p>
+        </div>
+    </main>
+
+    <script>
+        // Esta página fica publicada no GitHub. Ela só monta o endereço
+        // http://IP:PORTA/mesa.html e abre a mesa do servidor da sua casa.
+
+        const PREFIXOS_COMUNS = ['192.168.0.', '192.168.1.', '192.168.15.', '192.168.43.', '10.0.0.'];
+        const $ = id => document.getElementById(id);
+
+        function ler(chave, padrao) {
+            try { return localStorage.getItem(chave) || padrao; } catch (e) { return padrao; }
+        }
+        function gravar(chave, valor) {
+            try { localStorage.setItem(chave, valor); } catch (e) { }
+        }
+
+        let prefixo = ler('dealerPrefixo', '192.168.1.');
+        let porta = ler('dealerPorta', '3000');
+
+        const octetoValido = t => /^\d{1,3}$/.test(t) && Number(t) <= 255;
+        const ipValido = ip => ip.split('.').length === 4 && ip.split('.').every(octetoValido);
+
+        // Entende o que foi digitado:
+        //  "113"            -> final do IP, usa o início salvo (192.168.1.113)
+        //  "1921681113"     -> IP inteiro sem pontos, separado usando o início salvo
+        //  "192.168.1.113"  -> IP completo
+        //  "1.113"          -> completa o que falta com o início salvo
+        function interpretar(texto) {
+            const t = texto.trim().replace(/,/g, '.').replace(/\s+/g, '');
+            if (!t) return null;
+
+            if (t.includes('.')) {
+                if (ipValido(t)) return t;
+                const partesPrefixo = prefixo.split('.').filter(Boolean);
+                const partes = t.split('.').filter(Boolean);
+                const ip = [...partesPrefixo.slice(0, 4 - partes.length), ...partes].join('.');
+                return ipValido(ip) ? ip : null;
+            }
+
+            if (!/^\d+$/.test(t)) return null;
+
+            if (t.length <= 3) {
+                const ip = prefixo + t;
+                return ipValido(ip) ? ip : null;
+            }
+
+            // IP inteiro digitado sem pontos: separa usando um início conhecido
+            const candidatos = [prefixo, ...PREFIXOS_COMUNS.filter(p => p !== prefixo)];
+            for (const p of candidatos) {
+                const semPontos = p.replace(/\./g, '');
+                if (t.startsWith(semPontos)) {
+                    const resto = t.slice(semPontos.length);
+                    if (octetoValido(resto)) return p + resto;
+                }
+            }
+            return null;
+        }
+
+        const enderecoMesa = ip => `http://${ip}:${porta}/mesa.html`;
+
+        function atualizarPrevia() {
+            const texto = $('entrada').value;
+            const ip = interpretar(texto);
+            const previa = $('previa');
+            if (!texto.trim()) {
+                previa.textContent = `Exemplo: digite 113 para abrir ${enderecoMesa(prefixo + '113')}`;
+                previa.className = '';
+            } else if (ip) {
+                previa.textContent = `Vai abrir: ${enderecoMesa(ip)}`;
+                previa.className = '';
+            } else {
+                previa.textContent = 'Não entendi esse número. Digite só o final do IP (ex.: 113).';
+                previa.className = 'erro';
+            }
+            return ip;
+        }
+
+        function abrir(ip) {
+            // Guarda o início da rede e o último IP para a próxima vez
+            const partes = ip.split('.');
+            prefixo = partes.slice(0, 3).join('.') + '.';
+            gravar('dealerPrefixo', prefixo);
+            gravar('dealerUltimoIp', ip);
+            window.location.href = enderecoMesa(ip);
+        }
+
+        function tentarAbrir() {
+            const ip = atualizarPrevia();
+            if (ip) abrir(ip);
+            else $('entrada').focus();
+        }
+
+        $('entrada').addEventListener('input', atualizarPrevia);
+        $('entrada').addEventListener('keydown', ev => { if (ev.key === 'Enter') tentarAbrir(); });
+        $('btnAbrir').addEventListener('click', tentarAbrir);
+
+        // Atalho para o último endereço usado
+        const ultimo = ler('dealerUltimoIp', '');
+        if (ultimo && ipValido(ultimo)) {
+            $('blocoUltimo').hidden = false;
+            $('btnUltimo').textContent = `Abrir de novo: ${ultimo}`;
+            $('btnUltimo').addEventListener('click', () => abrir(ultimo));
+            $('btnUltimo').focus();
+        }
+
+        // Ajustes: início do IP e porta
+        function desenharPrefixos() {
+            $('prefixos').innerHTML = '';
+            PREFIXOS_COMUNS.forEach(p => {
+                const b = document.createElement('button');
+                b.textContent = p + '…';
+                b.className = p === prefixo ? '' : 'secundario';
+                b.addEventListener('click', () => {
+                    prefixo = p;
+                    gravar('dealerPrefixo', p);
+                    desenharPrefixos();
+                    atualizarPrevia();
+                });
+                $('prefixos').appendChild(b);
+            });
+        }
+
+        $('btnAjustes').addEventListener('click', () => {
+            $('ajustes').hidden = !$('ajustes').hidden;
+            if (!$('ajustes').hidden) desenharPrefixos();
+        });
+
+        $('prefixoLivre').addEventListener('input', () => {
+            let p = $('prefixoLivre').value.trim().replace(/,/g, '.');
+            if (p && !p.endsWith('.')) p += '.';
+            const partes = p.split('.').filter(Boolean);
+            if (partes.length >= 1 && partes.length <= 3 && partes.every(octetoValido)) {
+                prefixo = p;
+                gravar('dealerPrefixo', p);
+                desenharPrefixos();
+                atualizarPrevia();
+            }
+        });
+
+        $('porta').value = porta;
+        $('porta').addEventListener('input', () => {
+            const v = $('porta').value.trim();
+            if (/^\d{2,5}$/.test(v)) {
+                porta = v;
+                gravar('dealerPorta', v);
+                atualizarPrevia();
+            }
+        });
+
+        atualizarPrevia();
+    </script>
+</body>
+
+</html>
