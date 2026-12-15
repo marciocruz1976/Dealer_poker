@@ -61,6 +61,19 @@ Ela também entende o IP inteiro sem pontos (`1921681113`) ou com pontos. Se a s
 
 Outro atalho: digitar só `IP:3000` (ex.: `192.168.1.113:3000`) abre um menu com Mesa, Jogador e Gerenciador.
 
+## App da mesa para tablet Android
+
+Para usar um tablet como mesa sem navegador e sem serviços do Google, existe o app **Mesa Poker** (pasta `android/`). Ele funciona do Android 4.2 em diante, então roda em tablets antigos como o Dell Venue 8.
+
+- Pede o final do IP, como a tela de entrada da TV, e abre a mesa em **tela cheia**, deitada
+- Mantém a **tela sempre acesa** durante o jogo
+- Lembra o último IP e **abre sozinho** depois de 3 segundos; toque no campo para trocar
+- O botão **voltar** sai da mesa para a tela do IP
+
+**Como instalar:** baixe o `public/app/MesaPoker.apk` no PC, copie para o tablet pelo cabo USB, ative *Configurações → Segurança → Fontes desconhecidas* e toque no arquivo para instalar.
+
+O APK é compilado automaticamente pelo GitHub Actions sempre que algo muda na pasta `android/`.
+
 ## Uma mão, passo a passo
 
 1. **Gerenciador:** informe o número de jogadores e clique em **Liberar rodada**.

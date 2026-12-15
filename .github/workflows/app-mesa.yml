@@ -1,0 +1,75 @@
+# Compila o app Android da mesa (pasta android/).
+# Em pull requests: só compila, para conferir.
+# Na main: compila e grava o APK em public/app/MesaPoker.apk, para baixar pelo GitHub
+# ou direto do servidor da casa (http://IP:3000/app/MesaPoker.apk).
+name: App da mesa (Android)
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/app-mesa.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/app-mesa.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # Chave própria de assinatura (opcional, nos segredos do repositório).
+      # Com ela, versões novas do app instalam por cima das antigas.
+      - name: Preparar chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.MESA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mesa.jks"
+            echo "MESA_KEYSTORE_FILE=$RUNNER_TEMP/mesa.jks" >> "$GITHUB_ENV"
+            echo "Usando a chave própria do repositório."
+          else
+            echo "Sem chave própria: usando a chave de testes."
+          fi
+
+      - name: Compilar APK
+        working-directory: android
+        env:
+          VERSAO_APP: ${{ github.run_number }}
+          MESA_KEYSTORE_PASS: ${{ secrets.MESA_KEYSTORE_PASS }}
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Mostrar o erro no resumo
+        if: failure()
+        run: |
+          trecho=$(grep -n -A25 -E "What went wrong|error:|FAILURE" "$RUNNER_TEMP/build.log" | head -n 80)
+          [ -z "$trecho" ] && trecho=$(tail -n 60 "$RUNNER_TEMP/build.log")
+          trecho="${trecho//'%'/'%25'}"
+          trecho="${trecho//$'\n'/'%0A'}"
+          echo "::error title=Falha ao compilar o app::$trecho"
+
+      - name: Guardar APK no repositório
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p public/app
+          cp android/app/build/outputs/apk/debug/app-debug.apk public/app/MesaPoker.apk
+          ls -la public/app
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/app/MesaPoker.apk
+          git commit -m "App da mesa: APK versão ${{ github.run_number }} [skip ci]" || exit 0
+          git push origin HEAD:main

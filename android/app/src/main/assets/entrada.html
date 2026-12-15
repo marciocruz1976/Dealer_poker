@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mesa Poker</title>
+    <!-- JavaScript e CSS "à moda antiga" de propósito: roda no Android 4.2+ -->
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+        }
+
+        body {
+            background: #03300B;
+            color: white;
+            font-family: Arial, Helvetica, sans-serif;
+            text-align: center;
+        }
+
+        #caixa {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 86%;
+            -webkit-transform: translate(-50%, -50%);
+            transform: translate(-50%, -50%);
+        }
+
+        h1 {
+            font-size: 34px;
+            margin: 0 0 18px;
+        }
+
+        p {
+            font-size: 20px;
+            margin: 10px 0;
+            opacity: 0.9;
+        }
+
+        input {
+            font-size: 48px;
+            width: 60%;
+            text-align: center;
+            padding: 8px;
+            border-radius: 10px;
+            border: 0;
+            color: #111;
+        }
+
+        button {
+            font-size: 22px;
+            padding: 12px 22px;
+            margin: 8px;
+            border-radius: 10px;
+            border: 0;
+            background: white;
+            color: #03300B;
+            font-weight: bold;
+        }
+
+        button.leve {
+            background: transparent;
+            color: white;
+            border: 2px solid #ffffffaa;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            font-weight: normal;
+        }
+
+        #previa {
+            font-family: monospace;
+            font-size: 20px;
+            min-height: 26px;
+            margin: 10px 0;
+        }
+
+        #aviso {
+            color: #FFD27F;
+            font-size: 20px;
+            min-height: 0;
+        }
+
+        .erro {
+            color: #FFB4A9;
+        }
+
+        #ajustes {
+            display: none;
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        #ajustes input {
+            font-size: 24px;
+            width: 40%;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="caixa">
+        <h1>♠ Mesa Poker</h1>
+        <p id="aviso"></p>
+
+        <div id="blocoUltimo" style="display:none">
+            <button id="btnUltimo"></button>
+            <p id="contagem"></p>
+            <p>ou digite outro final de IP:</p>
+        </div>
+
+        <p id="instrucao">Digite o final do IP que aparece no terminal</p>
+        <input id="entrada" type="tel" autocomplete="off">
+        <div id="previa"></div>
+        <button id="btnAbrir">Abrir mesa</button>
+        <button id="btnAjustes" class="leve">Ajustes</button>
+
+        <div id="ajustes">
+            <p>Início do IP da rede:</p>
+            <div id="prefixos"></div>
+            <p>Outro início: <input id="prefixoLivre" type="tel" placeholder="192.168.1."></p>
+            <p>Porta: <input id="porta" type="tel" placeholder="3000"></p>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        // "App" vem do aplicativo Android. Fora dele (testes no navegador), usa um substituto.
+        var app = window.App || {
+            ultimoIp: function () { return ''; },
+            prefixo: function () { return '192.168.1.'; },
+            porta: function () { return '3000'; },
+            salvarAjustes: function () { },
+            mensagem: function () { return ''; },
+            podeAbrirSozinho: function () { return false; },
+            abrir: function (ip) { window.location.href = 'http://' + ip + ':' + porta + '/mesa.html'; }
+        };
+
+        var PREFIXOS = ['192.168.0.', '192.168.1.', '192.168.15.', '192.168.43.', '10.0.0.'];
+        var prefixo = app.prefixo();
+        var porta = app.porta();
+
+        function $(id) { return document.getElementById(id); }
+
+        function octetoValido(t) {
+            return /^\d{1,3}$/.test(t) && Number(t) <= 255;
+        }
+
+        function ipValido(ip) {
+            var partes = ip.split('.');
+            if (partes.length !== 4) return false;
+            for (var i = 0; i < 4; i++) if (!octetoValido(partes[i])) return false;
+            return true;
+        }
+
+        function apenasPreenchidas(lista) {
+            var r = [];
+            for (var i = 0; i < lista.length; i++) if (lista[i] !== '') r.push(lista[i]);
+            return r;
+        }
+
+        // Entende: "113" (final), "1921681113" (IP sem pontos), "192.168.1.113" ou "1.113"
+        function interpretar(texto) {
+            var t = texto.replace(/,/g, '.').replace(/\s+/g, '');
+            if (!t) return null;
+
+            if (t.indexOf('.') >= 0) {
+                if (ipValido(t)) return t;
+                var partesPrefixo = apenasPreenchidas(prefixo.split('.'));
+                var partes = apenasPreenchidas(t.split('.'));
+                var ip = partesPrefixo.slice(0, 4 - partes.length).concat(partes).join('.');
+                return ipValido(ip) ? ip : null;
+            }
+
+            if (!/^\d+$/.test(t)) return null;
+
+            if (t.length <= 3) {
+                return ipValido(prefixo + t) ? prefixo + t : null;
+            }
+
+            var candidatos = [prefixo];
+            for (var i = 0; i < PREFIXOS.length; i++) if (PREFIXOS[i] !== prefixo) candidatos.push(PREFIXOS[i]);
+            for (var j = 0; j < candidatos.length; j++) {
+                var semPontos = candidatos[j].replace(/\./g, '');
+                if (t.indexOf(semPontos) === 0) {
+                    var resto = t.slice(semPontos.length);
+                    if (octetoValido(resto)) return candidatos[j] + resto;
+                }
+            }
+            return null;
+        }
+
+        function enderecoMesa(ip) {
+            return 'http://' + ip + ':' + porta + '/mesa.html';
+        }
+
+        function atualizarPrevia() {
+            var texto = $('entrada').value;
+            var ip = interpretar(texto);
+            var previa = $('previa');
+            if (!texto) {
+                previa.innerHTML = '';
+                previa.className = '';
+                previa.appendChild(document.createTextNode('Ex.: digite 113 para ' + enderecoMesa(prefixo + '113')));
+            } else if (ip) {
+                previa.textContent = 'Vai abrir: ' + enderecoMesa(ip);
+                previa.className = '';
+            } else {
+                previa.textContent = 'Não entendi esse número. Digite só o final do IP (ex.: 113).';
+                previa.className = 'erro';
+            }
+            return ip;
+        }
+
+        var contador = null;
+        function pararContagem() {
+            if (contador) {
+                clearInterval(contador);
+                contador = null;
+                $('contagem').textContent = '';
+            }
+        }
+
+        function abrir(ip) {
+            pararContagem();
+            $('aviso').textContent = 'Abrindo a mesa…';
+            app.abrir(ip);
+        }
+
+        function tentarAbrir() {
+            var ip = atualizarPrevia();
+            if (ip) abrir(ip);
+        }
+
+        $('entrada').oninput = function () { pararContagem(); atualizarPrevia(); };
+        $('entrada').onkeyup = function (ev) {
+            if (ev.keyCode === 13) tentarAbrir();
+            else { pararContagem(); atualizarPrevia(); }
+        };
+        $('entrada').onfocus = pararContagem;
+        $('btnAbrir').onclick = tentarAbrir;
+
+        // Recado vindo do app (ex.: não conseguiu conectar)
+        var aviso = app.mensagem();
+        if (aviso) $('aviso').textContent = aviso;
+
+        // Último IP usado: botão para abrir de novo, e abre sozinho ao iniciar o app
+        var ultimo = app.ultimoIp();
+        if (ultimo && ipValido(ultimo)) {
+            $('blocoUltimo').style.display = 'block';
+            $('btnUltimo').textContent = 'Abrir de novo: ' + ultimo;
+            $('btnUltimo').onclick = function () { abrir(ultimo); };
+
+            if (app.podeAbrirSozinho()) {
+                var segundos = 3;
+                $('contagem').textContent = 'Abrindo sozinho em ' + segundos + '… (toque no campo para trocar)';
+                contador = setInterval(function () {
+                    segundos--;
+                    if (segundos <= 0) { abrir(ultimo); return; }
+                    $('contagem').textContent = 'Abrindo sozinho em ' + segundos + '… (toque no campo para trocar)';
+                }, 1000);
+            }
+        }
+
+        // Ajustes: início do IP e porta
+        function desenharPrefixos() {
+            var caixa = $('prefixos');
+            caixa.innerHTML = '';
+            for (var i = 0; i < PREFIXOS.length; i++) {
+                (function (p) {
+                    var b = document.createElement('button');
+                    b.textContent = p + '…';
+                    b.className = p === prefixo ? '' : 'leve';
+                    b.onclick = function () {
+                        prefixo = p;
+                        app.salvarAjustes(prefixo, porta);
+                        desenharPrefixos();
+                        atualizarPrevia();
+                    };
+                    caixa.appendChild(b);
+                })(PREFIXOS[i]);
+            }
+        }
+
+        $('btnAjustes').onclick = function () {
+            pararContagem();
+            var aberto = $('ajustes').style.display === 'block';
+            $('ajustes').style.display = aberto ? 'none' : 'block';
+            if (!aberto) desenharPrefixos();
+        };
+
+        $('prefixoLivre').onkeyup = function () {
+            var p = $('prefixoLivre').value.replace(/,/g, '.').replace(/\s+/g, '');
+            if (p && p.charAt(p.length - 1) !== '.') p += '.';
+            var partes = apenasPreenchidas(p.split('.'));
+            var ok = partes.length >= 1 && partes.length <= 3;
+            for (var i = 0; i < partes.length; i++) if (!octetoValido(partes[i])) ok = false;
+            if (ok) {
+                prefixo = p;
+                app.salvarAjustes(prefixo, porta);
+                desenharPrefixos();
+                atualizarPrevia();
+            }
+        };
+
+        $('porta').value = porta;
+        $('porta').onkeyup = function () {
+            var v = $('porta').value.replace(/\s+/g, '');
+            if (/^\d{2,5}$/.test(v)) {
+                porta = v;
+                app.salvarAjustes(prefixo, porta);
+                atualizarPrevia();
+            }
+        };
+
+        atualizarPrevia();
+
+        // Exposto só para testes
+        window.interpretar = interpretar;
+    })();
+    </script>
+</body>
+
+</html>
