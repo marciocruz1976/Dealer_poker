@@ -14,6 +14,10 @@ android {
         versionCode Integer.parseInt(System.getenv('VERSAO_APP') ?: '1')
         versionName '1.' + (System.getenv('VERSAO_APP') ?: '1')
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+        // Só Intel (Dell Venue 8) e ARM (a maioria dos tablets): APK bem menor
+        ndk {
+            abiFilters 'x86', 'armeabi-v7a'
+        }
     }
 
     // Mesma chave do Mesa Poker, se existir nos segredos do repositório
