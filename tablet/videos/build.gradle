@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.com.marcio.videos'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'br.com.marcio.videos'
+        // Android 4.2 em diante: roda no Dell Venue 8 (Android 4.4)
+        minSdk 17
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSAO_APP') ?: '1')
+        versionName '1.' + (System.getenv('VERSAO_APP') ?: '1')
+        vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+    }
+
+    // Mesma chave do Mesa Poker, se existir nos segredos do repositório
+    def keystore = System.getenv('MESA_KEYSTORE_FILE')
+    signingConfigs {
+        if (keystore) {
+            propria {
+                storeFile file(keystore)
+                storePassword System.getenv('MESA_KEYSTORE_PASS')
+                keyAlias 'mesa'
+                keyPassword System.getenv('MESA_KEYSTORE_PASS')
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (keystore) signingConfig signingConfigs.propria
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone: botão de play branco num fundo azul, com furinhos de filme -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M18,2 L82,2 Q98,2 98,18 L98,82 Q98,98 82,98 L18,98 Q2,98 2,82 L2,18 Q2,2 18,2 Z" />
+    <path
+        android:fillColor="#0D47A1"
+        android:pathData="M10,10 L18,10 L18,18 L10,18 Z M10,30 L18,30 L18,38 L10,38 Z M10,50 L18,50 L18,58 L10,58 Z M10,70 L18,70 L18,78 L10,78 Z M82,10 L90,10 L90,18 L82,18 Z M82,30 L90,30 L90,38 L82,38 Z M82,50 L90,50 L90,58 L82,58 Z M82,70 L90,70 L90,78 L82,78 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,28 L72,50 L38,72 Z" />
+</vector>

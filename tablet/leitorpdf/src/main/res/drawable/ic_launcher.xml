@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone: folha branca com o canto dobrado e a faixa "PDF" num fundo vermelho -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#B71C1C"
+        android:pathData="M18,2 L82,2 Q98,2 98,18 L98,82 Q98,98 82,98 L18,98 Q2,98 2,82 L2,18 Q2,2 18,2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,14 L60,14 L76,30 L76,86 L28,86 Z" />
+    <path
+        android:fillColor="#FFCDD2"
+        android:pathData="M60,14 L60,30 L76,30 Z" />
+    <path
+        android:fillColor="#E0E0E0"
+        android:pathData="M36,40 L68,40 L68,44 L36,44 Z M36,50 L68,50 L68,54 L36,54 Z M36,60 L58,60 L58,64 L36,64 Z" />
+    <path
+        android:fillColor="#212121"
+        android:pathData="M20,68 L66,68 L66,82 L20,82 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M25,71 L29,71 Q32,71 32,74 Q32,77 29,77 L27,77 L27,80 L25,80 Z M27,73 L27,75 L29,75 Q30,75 30,74 Q30,73 29,73 Z M35,71 L39,71 Q43,71 43,75.5 Q43,80 39,80 L35,80 Z M37,73 L37,78 L39,78 Q41,78 41,75.5 Q41,73 39,73 Z M46,71 L52,71 L52,73 L48,73 L48,75 L51,75 L51,77 L48,77 L48,80 L46,80 Z" />
+</vector>
