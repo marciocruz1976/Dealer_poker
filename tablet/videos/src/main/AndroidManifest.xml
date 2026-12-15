@@ -3,6 +3,8 @@
 
     <!-- Só lê arquivos do tablet. Sem permissão de internet. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- Android 13+ (celulares novos) usa esta no lugar da de cima -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
 
     <application
         android:allowBackup="false"

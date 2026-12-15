@@ -8,7 +8,10 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Build;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -44,6 +47,7 @@ public class ListaActivity extends Activity {
     private EditText filtro;
     private SharedPreferences prefs;
     private boolean buscando;
+    private boolean pedindoAcesso;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -113,11 +117,36 @@ public class ListaActivity extends Activity {
 
         setContentView(raiz);
 
-        if (Build.VERSION.SDK_INT >= 23
+        status.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (faltaAcessoTotal()) pedirAcessoTotal();
+            }
+        });
+
+        if (faltaAcessoTotal()) {
+            pedirAcessoTotal();
+        } else if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
         } else {
             buscar();
+        }
+    }
+
+    /** Android 11+: para ver PDFs de outras pastas, o app precisa de "acesso a todos os arquivos". */
+    private boolean faltaAcessoTotal() {
+        return Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager();
+    }
+
+    private void pedirAcessoTotal() {
+        status.setText("Para achar os PDFs, ligue \"Permitir acesso para gerenciar todos os arquivos\" e volte. (Toque aqui para abrir de novo.)");
+        pedindoAcesso = true;
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
         }
     }
 
@@ -129,6 +158,11 @@ public class ListaActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (pedindoAcesso && !faltaAcessoTotal()) {
+            pedindoAcesso = false;
+            buscar();
+            return;
+        }
         // Reordena: o PDF que acabou de ser lido sobe para o topo
         if (!todos.isEmpty()) {
             ordenar();
