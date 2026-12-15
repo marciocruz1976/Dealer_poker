@@ -21,24 +21,155 @@
             padding: 20px 0;
         }
 
-        #divBotoes {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
         button, input {
             font-size: 15px;
             padding: 8px 12px;
         }
 
-        #nrJogadores {
-            width: 70px;
+        /* ---------- Painel de controle da mão ---------- */
+        #painel {
+            background: #0b2d4a;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        #topoPainel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
         }
 
         #status {
-            margin-bottom: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        #faseTexto {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #contagemJogadores {
+            font-size: 14px;
+            opacity: 0.75;
+        }
+
+        .etapa {
+            margin-top: 14px;
+        }
+
+        .rotulo {
+            display: block;
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 0.6;
+            margin-bottom: 6px;
+        }
+
+        #painel button {
+            height: 48px;
+            padding: 0 14px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.15s, opacity 0.15s;
+        }
+
+        #painel button:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
+
+        /* O próximo passo da mão fica em destaque */
+        #painel button.proximo:not(:disabled) {
+            background: #FFC94D;
+            border-color: #FFC94D;
+            color: #1d1400;
+            box-shadow: 0 0 0 3px rgba(255, 201, 77, 0.25);
+        }
+
+        #painel #btnResetar {
+            height: 40px;
+            font-size: 14px;
+            background: transparent;
+            white-space: nowrap;
+        }
+
+        #painel #btnResetar.proximo {
+            background: #FFC94D;
+            border-color: #FFC94D;
+            color: #1d1400;
+            box-shadow: 0 0 0 3px rgba(255, 201, 77, 0.25);
+        }
+
+        .linha {
+            display: flex;
+            gap: 8px;
+        }
+
+        .linha #btnLiberar {
+            flex: 1;
+        }
+
+        .contador {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        #painel .contador button {
+            width: 44px;
+            padding: 0;
+            font-size: 22px;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+        }
+
+        .contador input {
+            width: 44px;
+            height: 48px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        .contador input::-webkit-outer-spin-button,
+        .contador input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .contador input:disabled {
+            opacity: 0.6;
+        }
+
+        #painel .largo {
+            width: 100%;
+        }
+
+        .segmentos {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
         }
 
         #mensagem {
@@ -56,12 +187,13 @@
         #divCartas {
             display: flex;
             justify-content: center;
-            gap: 10px;
+            gap: 2%;
             min-height: 150px;
             margin-bottom: 24px;
         }
 
         #divCartas img {
+            width: 18%;
             max-width: 100px;
             height: auto;
         }
@@ -148,16 +280,41 @@
     </div>
 
     <div id="telaGerenciador" class="container" hidden>
-        <div id="divBotoes">
-            <button id="btnResetar">Nova mão (resetar)</button>
-            <input type="number" id="nrJogadores" min="1" max="10" placeholder="Jog.">
-            <button id="btnLiberar">Liberar rodada</button>
-            <button id="btnBloquearJogadores">Bloquear jogadores</button>
-            <button id="btnFlop">Flop</button>
-            <button id="btnTurn">Turn</button>
-            <button id="btnRiver">River</button>
+        <div id="painel">
+            <div id="topoPainel">
+                <div id="status">
+                    <span id="faseTexto"></span>
+                    <span id="contagemJogadores"></span>
+                </div>
+                <button id="btnResetar">↺ Nova mão</button>
+            </div>
+
+            <div class="etapa">
+                <span class="rotulo">1 · Jogadores (contando você)</span>
+                <div class="linha">
+                    <div class="contador">
+                        <button id="btnMenos" aria-label="Menos um jogador">−</button>
+                        <input type="number" id="nrJogadores" min="1" max="10" inputmode="numeric" aria-label="Número de jogadores">
+                        <button id="btnMais" aria-label="Mais um jogador">+</button>
+                    </div>
+                    <button id="btnLiberar">Liberar rodada</button>
+                </div>
+            </div>
+
+            <div class="etapa">
+                <span class="rotulo">2 · Distribuição</span>
+                <button id="btnBloquearJogadores" class="largo">Bloquear jogadores</button>
+            </div>
+
+            <div class="etapa">
+                <span class="rotulo">3 · Mesa</span>
+                <div class="segmentos">
+                    <button id="btnFlop">Flop</button>
+                    <button id="btnTurn">Turn</button>
+                    <button id="btnRiver">River</button>
+                </div>
+            </div>
         </div>
-        <div id="status"></div>
         <div id="mensagem"></div>
 
         <h3>Mesa</h3>
@@ -195,12 +352,12 @@
             river: $('btnRiver'),
         };
         const TEXTO_FASE = {
-            'aguardando': 'Aguardando liberar a rodada',
+            'aguardando': 'Pronto para começar',
             'distribuindo': 'Jogadores pegando as cartas',
-            'pre-flop': 'Distribuição encerrada — pronto para o flop',
+            'pre-flop': 'Pronto para o flop',
             'flop': 'Flop aberto',
             'turn': 'Turn aberto',
-            'river': 'River aberto — fim da mão',
+            'river': 'Fim da mão',
         };
 
         let pin = '';
@@ -248,11 +405,22 @@
         let mesaMostrada = null;
 
         function render(e) {
-            $('status').textContent =
-                `${TEXTO_FASE[e.fase] || e.fase} · ${e.jogadoresComCartas}/${e.numeroJogadores} jogadores com cartas`;
+            $('faseTexto').textContent = TEXTO_FASE[e.fase] || e.fase;
+            $('contagemJogadores').textContent = e.fase === 'aguardando'
+                ? 'Escolha quantos vão jogar e libere a rodada'
+                : `${e.jogadoresComCartas} de ${e.numeroJogadores} jogadores com cartas`;
 
-            botoes.liberar.disabled = e.fase !== 'aguardando';
-            $('nrJogadores').disabled = e.fase !== 'aguardando';
+            const escolhendo = e.fase === 'aguardando';
+            botoes.liberar.disabled = !escolhendo;
+            $('nrJogadores').disabled = !escolhendo;
+            $('btnMenos').disabled = !escolhendo;
+            $('btnMais').disabled = !escolhendo;
+            // Durante a mão, mostra quantos foram liberados
+            if (!escolhendo && e.numeroJogadores) $('nrJogadores').value = e.numeroJogadores;
+
+            // Destaca o próximo passo
+            const PROXIMO = { 'aguardando': 'liberar', 'distribuindo': 'bloquear', 'pre-flop': 'flop', 'flop': 'turn', 'turn': 'river', 'river': 'resetar' };
+            Object.keys(botoes).forEach(k => botoes[k].classList.toggle('proximo', PROXIMO[e.fase] === k));
             botoes.bloquear.disabled = e.fase !== 'distribuindo';
             botoes.flop.disabled = !(e.fase === 'distribuindo' || e.fase === 'pre-flop');
             botoes.turn.disabled = e.fase !== 'flop';
@@ -391,12 +559,25 @@
             if (confirm('Começar uma nova mão? As cartas atuais serão descartadas.')) acao('resetar');
         });
 
+        // Número de jogadores: botões − e +, e lembra o último usado
+        let ultimoNumero = 2;
+        try { ultimoNumero = parseInt(localStorage.getItem('dealerPokerJogadores'), 10) || 2; } catch (e) { }
+        $('nrJogadores').value = ultimoNumero;
+
+        function mudarJogadores(delta) {
+            const atual = parseInt($('nrJogadores').value, 10) || 2;
+            $('nrJogadores').value = Math.min(10, Math.max(1, atual + delta));
+        }
+        $('btnMenos').addEventListener('click', () => mudarJogadores(-1));
+        $('btnMais').addEventListener('click', () => mudarJogadores(1));
+
         botoes.liberar.addEventListener('click', () => {
             const n = parseInt($('nrJogadores').value, 10);
             if (isNaN(n) || n < 1 || n > 10) {
                 avisar('Informe o número de jogadores (1 a 10), contando você.');
                 return;
             }
+            try { localStorage.setItem('dealerPokerJogadores', String(n)); } catch (e) { }
             acao('liberar', { numeroJogadores: n });
         });
 
