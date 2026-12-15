@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.com.dealerpoker.mesa'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'br.com.dealerpoker.mesa'
+        // Android 4.2 em diante: roda no Dell Venue 8 e em tablets parecidos
+        minSdk 17
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSAO_APP') ?: '1')
+        versionName '1.' + (System.getenv('VERSAO_APP') ?: '1')
+        vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+    }
+
+    // Se o repositório tiver uma chave própria (segredos MESA_KEYSTORE_*), assina com ela:
+    // assim versões novas instalam por cima das antigas. Sem ela, usa a chave de testes.
+    def keystore = System.getenv('MESA_KEYSTORE_FILE')
+    signingConfigs {
+        if (keystore) {
+            propria {
+                storeFile file(keystore)
+                storePassword System.getenv('MESA_KEYSTORE_PASS')
+                keyAlias 'mesa'
+                keyPassword System.getenv('MESA_KEYSTORE_PASS')
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (keystore) signingConfig signingConfigs.propria
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

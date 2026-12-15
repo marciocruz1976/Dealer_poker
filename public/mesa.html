@@ -5,75 +5,82 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mesa</title>
+    <!--
+        Escrita com JavaScript e CSS "à moda antiga" de propósito: assim a mesa
+        roda também em tablets velhos (Android 4.2+), além dos navegadores atuais.
+    -->
     <style>
-        body {
-            background-color: #03300B;
+        html, body {
             margin: 0;
             padding: 0;
-            font-family: Arial, sans-serif;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background-color: #03300B;
+            font-family: Arial, Helvetica, sans-serif;
+            color: white;
         }
 
         #divCartas {
-            position: fixed;
-            top: 47%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 20px;
-            border-radius: 10px;
+            position: absolute;
+            left: 7.5%;
+            width: 85%;
+            top: 21%;
+            height: 52%;
             border: 1px solid white;
-            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
-            width: 85vw;
-            height: 52vh;
-            overflow: auto;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
+            border-radius: 10px;
+            -webkit-box-sizing: border-box;
             box-sizing: border-box;
+        }
+
+        #fileira {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            top: 50%;
+            -webkit-transform: translateY(-50%);
+            transform: translateY(-50%);
+            text-align: center;
+            font-size: 0;
         }
 
         .carta {
-            max-width: 18%;
-            max-height: 100%;
+            display: inline-block;
+            vertical-align: middle;
+            width: 17%;
             height: auto;
-            margin: 3px;
-            box-sizing: border-box;
+            margin: 0 0.6%;
         }
 
         #status {
-            position: fixed;
-            bottom: 5vh;
+            position: absolute;
+            bottom: 5%;
+            left: 0;
             width: 100%;
             text-align: center;
-            color: white;
             opacity: 0.7;
-            font-size: 2vh;
         }
 
         /* Convite: QR Code grande no meio da mesa enquanto os jogadores entram.
            Some de vez quando o gerenciador bloqueia os jogadores. */
         #convite {
-            position: fixed;
+            position: absolute;
             top: 45%;
             left: 50%;
+            -webkit-transform: translate(-50%, -50%);
             transform: translate(-50%, -50%);
             text-align: center;
-            color: white;
-            font-size: 3vmin;
+            width: 90%;
         }
 
-        #convite[hidden] {
-            display: none;
-        }
-
-        #convite img {
-            width: 50vmin;
-            height: 50vmin;
-            background: white;
-            padding: 1.5vmin;
-            border-radius: 2vmin;
+        #qr {
             display: block;
-            margin: 0 auto 2vmin;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
         }
 
         #convite span {
@@ -83,76 +90,105 @@
         #linkConvite {
             opacity: 0.8;
             font-family: monospace;
-            margin-top: 1vmin;
-            word-break: break-all;
-        }
-
-        #divCartas[hidden] {
-            display: none;
+            word-wrap: break-word;
         }
     </style>
 </head>
 
 <body>
-    <div id="divCartas" hidden></div>
+    <div id="divCartas" style="display:none"><div id="fileira"></div></div>
     <div id="status"></div>
     <div id="convite">
-        <img src="/api/convite-qrcode.svg" alt="QR Code para entrar no jogo">
-        <span>Aponte a câmera para entrar no jogo</span>
+        <img id="qr" src="/api/convite-qrcode.svg" alt="QR Code para entrar no jogo">
+        <span id="textoConvite">Aponte a câmera para entrar no jogo</span>
         <span id="linkConvite"></span>
     </div>
 
     <script>
-        const divCartas = document.getElementById('divCartas');
-        const status = document.getElementById('status');
-        const convite = document.getElementById('convite');
-        const TEXTO_FASE = {
+    (function () {
+        var divCartas = document.getElementById('divCartas');
+        var fileira = document.getElementById('fileira');
+        var elStatus = document.getElementById('status');
+        var convite = document.getElementById('convite');
+        var TEXTO_FASE = {
             'aguardando': 'Aguardando nova mão',
             'distribuindo': 'Distribuindo as cartas',
             'pre-flop': 'Pré-flop',
             'flop': 'Flop',
             'turn': 'Turn',
-            'river': 'River',
+            'river': 'River'
         };
 
-        let mesaMostrada = null;
+        // Busca JSON no servidor (XMLHttpRequest funciona até em navegadores antigos)
+        function buscarJson(url, sucesso, falha) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + new Date().getTime(), true);
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState !== 4) return;
+                if (xhr.status === 200) {
+                    var dados;
+                    try { dados = JSON.parse(xhr.responseText); } catch (e) { if (falha) falha(); return; }
+                    sucesso(dados);
+                } else if (falha) {
+                    falha();
+                }
+            };
+            xhr.send();
+        }
+
+        // Tamanhos calculados pela tela (no lugar de unidades CSS que tablets velhos não entendem)
+        function ajustarTamanhos() {
+            var largura = window.innerWidth || document.documentElement.clientWidth;
+            var altura = window.innerHeight || document.documentElement.clientHeight;
+            var menor = Math.min(largura, altura);
+            var qr = document.getElementById('qr');
+            qr.style.width = Math.round(menor * 0.5) + 'px';
+            qr.style.height = Math.round(menor * 0.5) + 'px';
+            qr.style.padding = Math.round(menor * 0.015) + 'px';
+            qr.style.marginBottom = Math.round(menor * 0.02) + 'px';
+            convite.style.fontSize = Math.round(menor * 0.035) + 'px';
+            elStatus.style.fontSize = Math.round(Math.max(altura * 0.022, 12)) + 'px';
+        }
+        ajustarTamanhos();
+        window.addEventListener('resize', ajustarTamanhos);
+
+        var mesaMostrada = null;
 
         function atualizarCartas() {
-            fetch('/api/mesa')
-                .then(r => r.json())
-                .then(dados => {
-                    status.textContent = TEXTO_FASE[dados.fase] || '';
+            buscarJson('/api/mesa', function (dados) {
+                elStatus.textContent = TEXTO_FASE[dados.fase] || '';
 
-                    // Enquanto os jogadores podem entrar, a mesa mostra o convite.
-                    // Depois do bloqueio, o convite some e ficam só as cartas.
-                    const entrando = dados.fase === 'aguardando' || dados.fase === 'distribuindo';
-                    convite.hidden = !entrando;
-                    divCartas.hidden = entrando;
+                // Enquanto os jogadores podem entrar, a mesa mostra o convite.
+                // Depois do bloqueio, o convite some e ficam só as cartas.
+                var entrando = dados.fase === 'aguardando' || dados.fase === 'distribuindo';
+                convite.style.display = entrando ? 'block' : 'none';
+                divCartas.style.display = entrando ? 'none' : 'block';
 
-                    const chave = dados.maoId + ':' + dados.mesa.join(',');
-                    if (chave === mesaMostrada) return; // só redesenha quando muda
-                    mesaMostrada = chave;
+                var chave = dados.maoId + ':' + dados.mesa.join(',');
+                if (chave === mesaMostrada) return; // só redesenha quando muda
+                mesaMostrada = chave;
 
-                    divCartas.innerHTML = '';
-                    dados.mesa.forEach(carta => {
-                        const img = document.createElement('img');
-                        img.src = `/cartas/${carta}`;
-                        img.alt = 'Carta da mesa';
-                        img.classList.add('carta');
-                        divCartas.appendChild(img);
-                    });
-                })
-                .catch(() => { status.textContent = 'Sem conexão com o servidor…'; });
+                fileira.innerHTML = '';
+                for (var i = 0; i < dados.mesa.length; i++) {
+                    var img = document.createElement('img');
+                    img.src = '/cartas/' + dados.mesa[i];
+                    img.alt = 'Carta da mesa';
+                    img.className = 'carta';
+                    fileira.appendChild(img);
+                }
+            }, function () {
+                elStatus.textContent = 'Sem conexão com o servidor…';
+            });
         }
 
         // Link escrito embaixo do QR Code, para quem preferir digitar
-        fetch('/api/convite')
-            .then(r => r.json())
-            .then(d => { document.getElementById('linkConvite').textContent = d.url.replace(/^https?:\/\//, ''); })
-            .catch(() => { });
+        buscarJson('/api/convite', function (d) {
+            document.getElementById('linkConvite').textContent = d.url.replace(/^https?:\/\//, '');
+        });
 
         atualizarCartas();
         setInterval(atualizarCartas, 1000);
+    })();
     </script>
 </body>
 
