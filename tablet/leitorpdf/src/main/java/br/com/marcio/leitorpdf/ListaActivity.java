@@ -48,6 +48,8 @@ public class ListaActivity extends Activity {
     private SharedPreferences prefs;
     private boolean buscando;
     private boolean pedindoAcesso;
+    private boolean soFavoritos;
+    private Button botaoFav;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -70,6 +72,34 @@ public class ListaActivity extends Activity {
         titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         titulo.setTypeface(Typeface.DEFAULT_BOLD);
         topo.addView(titulo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        Button pastas = new Button(this);
+        pastas.setText("Pastas");
+        pastas.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Pastas.navegar(ListaActivity.this, prefs, EXT, new Pastas.AoEscolher() {
+                    public void abrir(File f) {
+                        ListaActivity.this.abrir(f);
+                    }
+
+                    public void favoritosMudaram() {
+                        filtrar();
+                    }
+                });
+            }
+        });
+        topo.addView(pastas);
+
+        botaoFav = new Button(this);
+        botaoFav.setText("☆ Favoritos");
+        botaoFav.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                soFavoritos = !soFavoritos;
+                botaoFav.setText(soFavoritos ? "★ Favoritos" : "☆ Favoritos");
+                filtrar();
+            }
+        });
+        topo.addView(botaoFav);
 
         Button atualizar = new Button(this);
         atualizar.setText("Atualizar");
@@ -111,6 +141,14 @@ public class ListaActivity extends Activity {
             @Override
             public void onItemClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
                 abrir(visiveis.get(pos));
+            }
+        });
+        lista.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                Pastas.alternarFavorito(ListaActivity.this, prefs, visiveis.get(pos));
+                filtrar();
+                return true;
             }
         });
         raiz.addView(lista, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -208,15 +246,22 @@ public class ListaActivity extends Activity {
     private void filtrar() {
         String f = filtro.getText().toString().trim().toLowerCase(Locale.ROOT);
         visiveis.clear();
-        for (File a : todos) {
+        List<File> origem = soFavoritos ? Pastas.listaFavoritos(prefs) : todos;
+        for (File a : origem) {
             if (f.isEmpty() || a.getName().toLowerCase(Locale.ROOT).contains(f)) visiveis.add(a);
         }
         adaptador.notifyDataSetChanged();
+        if (soFavoritos) {
+            status.setText(origem.isEmpty()
+                    ? "Nenhum favorito ainda. Toque e segure num arquivo para favoritar."
+                    : visiveis.size() + " favoritos  ·  toque e segure para tirar dos favoritos");
+            return;
+        }
         if (buscando) return;
         if (todos.isEmpty()) {
             status.setText("Nenhum PDF encontrado. Copie os arquivos para o tablet pelo cabo USB e toque em Atualizar.");
         } else {
-            status.setText(visiveis.size() + " de " + todos.size() + " PDFs");
+            status.setText(visiveis.size() + " de " + todos.size() + " PDFs  ·  toque e segure para favoritar");
         }
     }
 
@@ -268,7 +313,7 @@ public class ListaActivity extends Activity {
             }
             File f = visiveis.get(pos);
             String n = f.getName();
-            nome.setText(n.substring(0, n.length() - 4));
+            nome.setText((Pastas.ehFavorito(prefs, f) ? "★ " : "") + n.substring(0, n.length() - 4));
             String pasta = f.getParentFile() != null ? f.getParentFile().getName() : "";
             int pag = prefs.getInt("pagina:" + f.getAbsolutePath(), -1);
             String lido = pag >= 0 ? "  ·  parou na página " + (pag + 1) : "";

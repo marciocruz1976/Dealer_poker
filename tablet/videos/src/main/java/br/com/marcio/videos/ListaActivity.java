@@ -56,6 +56,8 @@ public class ListaActivity extends Activity {
     private EditText filtro;
     private SharedPreferences prefs;
     private boolean buscando;
+    private boolean soFavoritos;
+    private Button botaoFav;
 
     private final ExecutorService miniaturas = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -89,6 +91,34 @@ public class ListaActivity extends Activity {
         titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         titulo.setTypeface(Typeface.DEFAULT_BOLD);
         topo.addView(titulo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        Button pastas = new Button(this);
+        pastas.setText("Pastas");
+        pastas.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Pastas.navegar(ListaActivity.this, prefs, EXT, new Pastas.AoEscolher() {
+                    public void abrir(File f) {
+                        tocarArquivo(f);
+                    }
+
+                    public void favoritosMudaram() {
+                        filtrar();
+                    }
+                });
+            }
+        });
+        topo.addView(pastas);
+
+        botaoFav = new Button(this);
+        botaoFav.setText("☆ Favoritos");
+        botaoFav.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                soFavoritos = !soFavoritos;
+                botaoFav.setText(soFavoritos ? "★ Favoritos" : "☆ Favoritos");
+                filtrar();
+            }
+        });
+        topo.addView(botaoFav);
 
         Button atualizar = new Button(this);
         atualizar.setText("Atualizar");
@@ -134,6 +164,13 @@ public class ListaActivity extends Activity {
         grade.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
                 tocar(pos);
+            }
+        });
+        grade.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            public boolean onItemLongClick(AdapterView<?> p, View v, int pos, long id) {
+                Pastas.alternarFavorito(ListaActivity.this, prefs, visiveis.get(pos));
+                filtrar();
+                return true;
             }
         });
         raiz.addView(grade, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -196,15 +233,22 @@ public class ListaActivity extends Activity {
     private void filtrar() {
         String f = filtro.getText().toString().trim().toLowerCase(Locale.ROOT);
         visiveis.clear();
-        for (File a : todos) {
+        List<File> origem = soFavoritos ? Pastas.listaFavoritos(prefs) : todos;
+        for (File a : origem) {
             if (f.isEmpty() || a.getName().toLowerCase(Locale.ROOT).contains(f)) visiveis.add(a);
         }
         adaptador.notifyDataSetChanged();
+        if (soFavoritos) {
+            status.setText(origem.isEmpty()
+                    ? "Nenhum favorito ainda. Toque e segure num arquivo para favoritar."
+                    : visiveis.size() + " favoritos  ·  toque e segure para tirar dos favoritos");
+            return;
+        }
         if (buscando) return;
         if (todos.isEmpty()) {
             status.setText("Nenhum vídeo encontrado. Copie os vídeos para o tablet pelo cabo USB e toque em Atualizar.");
         } else {
-            status.setText(visiveis.size() + " de " + todos.size() + " vídeos");
+            status.setText(visiveis.size() + " de " + todos.size() + " vídeos  ·  toque e segure para favoritar");
         }
     }
 
@@ -214,6 +258,13 @@ public class ListaActivity extends Activity {
         Intent i = new Intent(this, PlayerActivity.class);
         i.putExtra(PlayerActivity.EXTRA_LISTA, caminhos);
         i.putExtra(PlayerActivity.EXTRA_POSICAO, pos);
+        startActivity(i);
+    }
+
+    private void tocarArquivo(File f) {
+        Intent i = new Intent(this, PlayerActivity.class);
+        i.putExtra(PlayerActivity.EXTRA_LISTA, new String[]{f.getAbsolutePath()});
+        i.putExtra(PlayerActivity.EXTRA_POSICAO, 0);
         startActivity(i);
     }
 
@@ -322,7 +373,7 @@ public class ListaActivity extends Activity {
             File f = visiveis.get(pos);
             String n = f.getName();
             int ponto = n.lastIndexOf('.');
-            nome.setText(ponto > 0 ? n.substring(0, ponto) : n);
+            nome.setText((Pastas.ehFavorito(prefs, f) ? "★ " : "") + (ponto > 0 ? n.substring(0, ponto) : n));
             String pasta = f.getParentFile() != null ? f.getParentFile().getName() : "";
             info.setText(pasta + "  ·  " + Busca.tamanho(f.length()));
             long parou = prefs.getLong("pos:" + f.getAbsolutePath(), 0);

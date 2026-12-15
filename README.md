@@ -81,6 +81,8 @@ Na pasta `tablet/` ficam dois apps simples para o tablet antigo (Android 4.2 ou 
 - **Leitor de PDF** (`public/app/LeitorPDF.apk`): acha sozinho todos os PDFs do tablet e do cartão SD, mostra os abertos por último primeiro e lembra a página onde você parou. As páginas rolam para cima e para baixo; o zoom é com dois dedos (pinça) ou com os botões − e +. Toque no número da página para pular direto para outra.
 - **Vídeos** (`public/app/Videos.apk`): mostra todos os vídeos do tablet em grade, com miniatura. Toca em tela cheia, lembra onde parou e, no fim, passa para o próximo. Toca os formatos que o próprio tablet aceita (MP4 com H.264 é o mais garantido).
 
+Nos dois apps, o botão **Pastas** abre um navegador para achar um arquivo em qualquer pasta. **Toque e segure** num arquivo, na lista ou nas pastas, para marcar ou desmarcar como favorito. O botão **☆ Favoritos** mostra só os favoritos. Em celulares com Android 11 ou mais novo, o Leitor de PDF pede o "acesso a todos os arquivos" (sem ele o Android esconde os PDFs).
+
 Para instalar, siga o mesmo caminho do Mesa Poker: copie os APKs pelo cabo USB e toque em cada um. Os PDFs e vídeos também vão pelo cabo, para qualquer pasta. Depois, toque em **Atualizar** no app.
 
 ## Uma mão, passo a passo
